@@ -12,6 +12,7 @@ declare global {
       loadList: () => Promise<unknown[]>;
       saveFileLocally: (docId: string, fileName: string, arrayBuffer: ArrayBuffer) => Promise<string>;
       readLocalFile: (localPath: string) => Promise<Uint8Array>;
+      deleteLocalFile: (localPath: string) => Promise<boolean>;
       convertToPdf: (docId: string, base64Data: string, originalName: string, originalMime: string) => Promise<Uint8Array>;
     };
     ipcRenderer: {

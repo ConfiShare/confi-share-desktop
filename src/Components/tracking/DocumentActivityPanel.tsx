@@ -4,7 +4,6 @@ import type { ConfiDocument } from '../../types';
 import { trackingService } from '../../services/trackingService';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { StatusBadge } from '../StatusBadge';
-import { DocumentActivityHistory } from './DocumentActivityHistory';
 import { TrackingInfoNote } from './TrackingStateViews';
 import { TrackingInfoGrid } from './TrackingInfoGrid';
 import { TrackingStatusBadge } from './TrackingStatusBadge';
@@ -25,7 +24,7 @@ export function DocumentActivityPanel({ doc, onClose }: DocumentActivityPanelPro
   // The backend document id comes from the decrypted container.
   const backendDocId = doc.realDocId;
   const load = useCallback(() => trackingService.getDocumentActivity(backendDocId ?? ''), [backendDocId]);
-  const { data: activity, isLoading, error, reload } = useAsyncData(backendDocId ? load : null);
+  const { data: activity, isLoading, error } = useAsyncData(backendDocId ? load : null);
   const summary = useMemo(() => summarizeActivity(activity ?? []), [activity]);
 
   const hasActivity = !isLoading && !error && (activity?.length ?? 0) > 0;
@@ -62,7 +61,7 @@ export function DocumentActivityPanel({ doc, onClose }: DocumentActivityPanelPro
         <TrackingInfoGrid
           items={[
             { label: 'Document name', value: doc.name, wide: true },
-            { label: 'Local status', value: <StatusBadge status={doc.status} /> },
+            { label: 'Status', value: <StatusBadge status={doc.status} /> },
             { label: 'Size', value: doc.sizeKb ? `${doc.sizeKb.toLocaleString()} KB` : '—' },
           ]}
         />
@@ -83,17 +82,6 @@ export function DocumentActivityPanel({ doc, onClose }: DocumentActivityPanelPro
             />
           </>
         )}
-
-        <p className="text-sm text-gray-400 font-normal mt-5 mb-2 px-1">Activity history</p>
-        <div className="bg-white rounded-xl border border-gray-100" style={{ padding: '1rem' }}>
-          <DocumentActivityHistory
-            activity={activity}
-            isLoading={isLoading}
-            error={error}
-            onRetry={reload}
-            emptyDescription="Only the document's owner can see who opened it. If you shared this document, activity appears here once someone opens it."
-          />
-        </div>
       </div>
     </aside>
   );

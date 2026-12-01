@@ -5,6 +5,7 @@ import { ImportSuccessModal } from './ImportSuccessModal';
 import { EnterAccessCodeModal } from './EnterAccessCodeModal';
 import { ViewAccessCodeModal } from './ViewAccessCodeModal';
 import { AccessRevokedModal } from './AccessRevokedModal';
+import { RemoveDocumentModal } from './RemoveDocumentModal';
 
 export function ModalManager() {
   const { modal } = useApp();
@@ -22,6 +23,10 @@ export function ModalManager() {
       return <ViewAccessCodeModal />;
     case 'access_revoked':
       return <AccessRevokedModal />;
+    case 'remove_document':
+      return <RemoveDocumentModal />;
+    case 'clear_all_documents':
+      return <RemoveDocumentModal clearAll />;
     default:
       return null;
   }

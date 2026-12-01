@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2880" height="1800" viewBox="0 0 2880 1800">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071f1a"/><stop offset=".65" stop-color="#0a4b3b"/><stop offset="1" stop-color="#087a5c"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="28" stdDeviation="32" flood-color="#031712" flood-opacity=".38"/></filter>
+  </defs>
+  <rect width="2880" height="1800" fill="url(#bg)"/>
+  <g opacity=".07" fill="#fff"><circle cx="2480" cy="420" r="760"/><circle cx="500" cy="1780" r="520"/></g>
+
+  <g transform="translate(160 200)">
+    <text x="0" y="70" fill="#9fd9c5" font-family="Arial, sans-serif" font-size="36" font-weight="700" letter-spacing="5">ACCESS CONTROL</text>
+    <text x="0" y="205" fill="#fff" font-family="Arial, sans-serif" font-size="105" font-weight="700">Share with</text>
+    <text x="0" y="325" fill="#fff" font-family="Arial, sans-serif" font-size="105" font-weight="700">the right people.</text>
+    <text x="0" y="455" fill="#bcdacf" font-family="Arial, sans-serif" font-size="40">Grant secure access with a</text>
+    <text x="0" y="512" fill="#bcdacf" font-family="Arial, sans-serif" font-size="40">simple, revocable access code.</text>
+  </g>
+
+  <g filter="url(#shadow)" transform="translate(1080 155)">
+    <rect width="1460" height="1490" rx="42" fill="#f7faf9"/>
+    <rect width="1460" height="92" rx="42" fill="#eef4f1"/>
+    <rect y="50" width="1460" height="42" fill="#eef4f1"/>
+    <circle cx="60" cy="46" r="11" fill="#fd6b65"/><circle cx="94" cy="46" r="11" fill="#f6b94a"/><circle cx="128" cy="46" r="11" fill="#58c18b"/>
+    <rect x="92" y="150" width="1276" height="112" rx="24" fill="#fff" stroke="#dfe8e4"/>
+    <rect x="130" y="180" width="52" height="52" rx="10" fill="#dff1ea"/>
+    <path d="M182 180v16h-16" fill="none" stroke="#07966a" stroke-width="5"/>
+    <text x="210" y="198" fill="#1f2937" font-family="Arial, sans-serif" font-size="25" font-weight="700">Board_Strategy.pdf</text>
+    <text x="210" y="230" fill="#7b8a85" font-family="Arial, sans-serif" font-size="18">Protected document</text>
+    <rect x="1180" y="180" width="150" height="52" rx="26" fill="#e7f5ef"/>
+    <text x="1255" y="213" text-anchor="middle" fill="#07815d" font-family="Arial, sans-serif" font-size="20" font-weight="700">PROTECTED</text>
+
+    <rect x="92" y="310" width="1276" height="1020" rx="28" fill="#fff" stroke="#dfe8e4"/>
+    <text x="156" y="390" fill="#17211d" font-family="Arial, sans-serif" font-size="36" font-weight="700">Document access</text>
+    <text x="156" y="432" fill="#7b8a85" font-family="Arial, sans-serif" font-size="22">Control who can open this document</text>
+
+    <g transform="translate(156 470)">
+      <rect width="520" height="700" rx="22" fill="#fbfcfc" stroke="#e3ebe7"/>
+      <text x="38" y="62" fill="#27332f" font-family="Arial, sans-serif" font-size="24" font-weight="700">Access code</text>
+      <rect x="38" y="90" width="444" height="92" rx="14" fill="#fff" stroke="#ccd8d3"/>
+      <text x="260" y="150" text-anchor="middle" fill="#0b7e5d" font-family="Courier New, monospace" font-size="40" font-weight="700" letter-spacing="10">4N7X 9K2P</text>
+      <rect x="38" y="210" width="444" height="72" rx="14" fill="#07966a"/>
+      <text x="260" y="255" text-anchor="middle" fill="#fff" font-family="Arial, sans-serif" font-size="24" font-weight="700">Copy access code</text>
+      <text x="38" y="350" fill="#27332f" font-family="Arial, sans-serif" font-size="22" font-weight="700">Access status</text>
+      <rect x="38" y="378" width="444" height="86" rx="14" fill="#eef8f4"/>
+      <circle cx="72" cy="421" r="12" fill="#07966a"/>
+      <text x="98" y="429" fill="#3e514a" font-family="Arial, sans-serif" font-size="21">Code is active</text>
+      <rect x="38" y="496" width="444" height="86" rx="14" fill="#fff" stroke="#e2e8e5"/>
+      <text x="72" y="548" fill="#63726d" font-family="Arial, sans-serif" font-size="21">Expires</text>
+      <text x="445" y="548" text-anchor="end" fill="#27332f" font-family="Arial, sans-serif" font-size="21" font-weight="700">Never</text>
+    </g>
+
+    <g transform="translate(712 470)">
+      <rect width="592" height="700" rx="22" fill="#fbfcfc" stroke="#e3ebe7"/>
+      <text x="38" y="62" fill="#27332f" font-family="Arial, sans-serif" font-size="24" font-weight="700">Recent access</text>
+      <g transform="translate(38 100)">
+        <circle cx="34" cy="34" r="34" fill="#dff1ea"/><text x="34" y="43" text-anchor="middle" fill="#07815d" font-family="Arial, sans-serif" font-size="22" font-weight="700">AM</text>
+        <text x="84" y="30" fill="#27332f" font-family="Arial, sans-serif" font-size="21" font-weight="700">Amina Morgan</text>
+        <text x="84" y="58" fill="#85928e" font-family="Arial, sans-serif" font-size="18">Opened 12 minutes ago</text>
+        <rect x="430" y="10" width="86" height="38" rx="19" fill="#e7f5ef"/><text x="473" y="35" text-anchor="middle" fill="#07815d" font-family="Arial, sans-serif" font-size="16" font-weight="700">ALLOWED</text>
+      </g>
+      <g transform="translate(38 210)">
+        <circle cx="34" cy="34" r="34" fill="#e9eef8"/><text x="34" y="43" text-anchor="middle" fill="#596b91" font-family="Arial, sans-serif" font-size="22" font-weight="700">JL</text>
+        <text x="84" y="30" fill="#27332f" font-family="Arial, sans-serif" font-size="21" font-weight="700">Jordan Lee</text>
+        <text x="84" y="58" fill="#85928e" font-family="Arial, sans-serif" font-size="18">Opened yesterday</text>
+        <rect x="430" y="10" width="86" height="38" rx="19" fill="#e7f5ef"/><text x="473" y="35" text-anchor="middle" fill="#07815d" font-family="Arial, sans-serif" font-size="16" font-weight="700">ALLOWED</text>
+      </g>
+      <g transform="translate(38 320)">
+        <circle cx="34" cy="34" r="34" fill="#fdecea"/><text x="34" y="43" text-anchor="middle" fill="#b55b55" font-family="Arial, sans-serif" font-size="22" font-weight="700">RK</text>
+        <text x="84" y="30" fill="#27332f" font-family="Arial, sans-serif" font-size="21" font-weight="700">Riley King</text>
+        <text x="84" y="58" fill="#85928e" font-family="Arial, sans-serif" font-size="18">Access denied yesterday</text>
+        <rect x="430" y="10" width="86" height="38" rx="19" fill="#fdebea"/><text x="473" y="35" text-anchor="middle" fill="#b55b55" font-family="Arial, sans-serif" font-size="16" font-weight="700">DENIED</text>
+      </g>
+      <line x1="38" y1="440" x2="554" y2="440" stroke="#edf1ef"/>
+      <text x="38" y="490" fill="#27332f" font-family="Arial, sans-serif" font-size="22" font-weight="700">Document controls</text>
+      <rect x="38" y="520" width="516" height="74" rx="14" fill="#fff" stroke="#dfe7e3"/>
+      <text x="72" y="565" fill="#6b2924" font-family="Arial, sans-serif" font-size="21" font-weight="700">Revoke document access</text>
+    </g>
+  </g>
+</svg>

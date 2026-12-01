@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { FileText, MoreVertical, Key, Eye } from 'lucide-react';
+import { FileText, MoreVertical, Key, Eye, Trash2 } from 'lucide-react';
 import type { ConfiDocument } from '../types';
 import { StatusBadge } from './StatusBadge';
 import { formatExpiry, useApp } from '../store/AppContext';
@@ -42,6 +42,12 @@ export function DocumentListItem({
     e.stopPropagation();
     setMenuOpen(false);
     openModal({ type: 'view_access_code', documentId: doc.id });
+  }
+
+  function handleRemoveDocument(e: React.MouseEvent) {
+    e.stopPropagation();
+    setMenuOpen(false);
+    openModal({ type: 'remove_document', documentId: doc.id });
   }
 
   function handleViewDocument(e: React.MouseEvent) {
@@ -95,21 +101,27 @@ export function DocumentListItem({
         {/* Dropdown menu */}
         {menuOpen && (
           <div className="absolute right-0 top-9 z-50 w-48 bg-white rounded-xl shadow-lg border border-gray-100 py-1 overflow-hidden">
-            {doc.accessCode && (
-              <button
-                onClick={handleCopyAccessCode}
-                className="w-full flex cursor-pointer items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
-              >
-                <Key className="w-4 h-4 text-gray-500" />
-                Copy access code
-              </button>
-            )}
+            <button
+              onClick={handleCopyAccessCode}
+              className="w-full flex cursor-pointer items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+            >
+              <Key className="w-4 h-4 text-gray-500" />
+              Copy access code
+            </button>
             <button
               onClick={handleViewDocument}
               className="w-full flex cursor-pointer items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
             >
               <Eye className="w-4 h-4 text-gray-500" />
               View Document
+            </button>
+            <div className="h-px bg-gray-100 my-1" />
+            <button
+              onClick={handleRemoveDocument}
+              className="w-full flex cursor-pointer items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors"
+            >
+              <Trash2 className="w-4 h-4 text-red-500" />
+              Remove document
             </button>
           </div>
         )}

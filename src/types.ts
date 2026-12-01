@@ -31,7 +31,9 @@ export type ModalType =
   | 'import_success'
   | 'enter_access_code'
   | 'view_access_code'
-  | 'access_revoked';
+  | 'access_revoked'
+  | 'remove_document'
+  | 'clear_all_documents';
 
 export interface ModalState {
   type: ModalType;

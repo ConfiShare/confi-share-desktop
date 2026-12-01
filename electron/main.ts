@@ -71,6 +71,21 @@ ipcMain.handle('docs:save-file-locally', async (_event, docId, fileName, arrayBu
   }
 });
 
+// Handler to delete an imported file. Only files inside stored_docs can be removed.
+ipcMain.handle('docs:delete-local-file', async (_event, localPath) => {
+  try {
+    if (typeof localPath !== 'string' || !localPath) return false;
+    const resolved = path.resolve(localPath);
+    const storedRoot = path.resolve(STORED_DOCS_DIR) + path.sep;
+    if (!resolved.startsWith(storedRoot)) return false;
+    if (fs.existsSync(resolved)) fs.unlinkSync(resolved);
+    return true;
+  } catch (error) {
+    console.error('Failed to delete local file:', error);
+    return false;
+  }
+});
+
 // Handler to read a local file
 ipcMain.handle('docs:read-local-file', async (_event, localPath) => {
   try {

@@ -14,6 +14,7 @@ interface AppContextValue {
   closeModal: () => void;
   addDocument: (doc: ConfiDocument) => Promise<void>;
   removeDocument: (id: string) => Promise<void>;
+  clearAllDocuments: () => Promise<void>;
   getDocumentById: (id: string) => ConfiDocument | undefined;
   activeView: ActiveView;
   activeDocumentId: string | null;
@@ -119,13 +120,71 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  /**
+   * Removes an imported document from this device: the list entry, the stored
+   * file, and its saved passkey / offline token. It does not touch the sender's
+   * copy or anything on the server.
+   */
   const removeDocument = useCallback(async (id: string) => {
-    setDocuments((prev) => {
-      const newList = prev.filter((d) => d.id !== id);
-      return newList;
-    });
-    // Optional: Remove local file from disk too via IPC
-  }, []);
+    const doc = documents.find((d) => d.id === id);
+
+    setDocuments((prev) => prev.filter((d) => d.id !== id));
+    if (activeDocumentId === id) {
+      setActiveView('home');
+      setActiveDocumentId(null);
+    }
+    if (!doc) return;
+
+    if (doc.fileUrl?.startsWith('blob:')) URL.revokeObjectURL(doc.fileUrl);
+
+    if (window.drmApi) {
+      try {
+        if (doc.localPath) await window.drmApi.deleteLocalFile(doc.localPath);
+        await window.drmApi.removeDocData(doc.id);
+        // Another import of the same document still needs its saved passkey/token.
+        const realIdStillUsed =
+          doc.realDocId && documents.some((d) => d.id !== id && d.realDocId === doc.realDocId);
+        if (doc.realDocId && !realIdStillUsed) await window.drmApi.removeDocData(doc.realDocId);
+      } catch (error) {
+        console.error('Failed to clean up removed document:', error);
+      }
+    }
+  }, [documents, activeDocumentId]);
+
+  /** Removes every imported document from this device (same cleanup as removeDocument). */
+  const clearAllDocuments = useCallback(async () => {
+    const toClear = documents;
+    setDocuments([]);
+    if (activeView === 'document') {
+      setActiveView('home');
+      setActiveDocumentId(null);
+    }
+
+    for (const doc of toClear) {
+      if (doc.fileUrl?.startsWith('blob:')) URL.revokeObjectURL(doc.fileUrl);
+    }
+    if (!window.drmApi) return;
+
+    const secureIds = new Set<string>();
+    for (const doc of toClear) {
+      secureIds.add(doc.id);
+      if (doc.realDocId) secureIds.add(doc.realDocId);
+    }
+    await Promise.all([
+      ...toClear
+        .filter((doc) => doc.localPath)
+        .map((doc) =>
+          window.drmApi.deleteLocalFile(doc.localPath!).catch((error) => {
+            console.error('Failed to delete local file:', error);
+          })
+        ),
+      ...[...secureIds].map((id) =>
+        window.drmApi.removeDocData(id).catch((error) => {
+          console.error('Failed to remove saved document data:', error);
+        })
+      ),
+    ]);
+  }, [documents, activeView]);
 
   const markDocumentRevoked = useCallback((docId: string) => {
     setDocuments((prev) =>
@@ -233,6 +292,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         closeModal,
         addDocument,
         removeDocument,
+        clearAllDocuments,
         getDocumentById,
         activeView,
         activeDocumentId,
@@ -256,7 +316,7 @@ export function getStatusLabel(status: DocumentStatus): string {
   switch (status) {
     case 'active': return 'Active';
     case 'offline': return 'Offline';
-    case 'code_expired': return 'Code Expired';
+    case 'code_expired': return 'Verify Again';
     case 'revoked': return 'Revoked';
     default: return status;
   }

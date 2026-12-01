@@ -59,6 +59,7 @@ contextBridge.exposeInMainWorld('drmApi', {
   loadList: () => ipcRenderer.invoke('docs:load-list'),
   saveFileLocally: (docId: string, fileName: string, arrayBuffer: ArrayBuffer) => ipcRenderer.invoke('docs:save-file-locally', docId, fileName, arrayBuffer),
   readLocalFile: (localPath: string) => ipcRenderer.invoke('docs:read-local-file', localPath),
+  deleteLocalFile: (localPath: string) => ipcRenderer.invoke('docs:delete-local-file', localPath),
   convertToPdf: (docId: string, base64Data: string, originalName: string, originalMime: string) => ipcRenderer.invoke('drm:convert-office-to-pdf', docId, base64Data, originalName, originalMime),
 })
 

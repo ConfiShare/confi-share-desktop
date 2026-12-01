@@ -1,4 +1,5 @@
-import { ChevronRight, Mail, ArrowLeft } from "lucide-react";
+import { ChevronRight, Mail, ArrowLeft, Trash2 } from "lucide-react";
+import { useApp } from "../store/AppContext";
 
 interface SettingsPageProps {
   onBack: () => void;
@@ -56,6 +57,9 @@ function SettingsRow({
 }
 
 export function SettingsPage({ onBack }: SettingsPageProps) {
+  const { documents, openModal } = useApp();
+  const documentCount = documents.length;
+
   return (
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
       {/* Header */}
@@ -79,6 +83,30 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
               title="How security works"
               description="Every document is protected with a unique access code. Only recipients with the correct code can view the document contents."
             />
+          </SettingsSection>
+
+          {/* Documents */}
+          <SettingsSection title="Documents">
+            <SettingsRow
+              title="Clear all documents"
+              description={
+                documentCount === 0
+                  ? "There are no imported documents on this device."
+                  : `Remove all ${documentCount} imported ${
+                      documentCount === 1 ? "document" : "documents"
+                    } from this device, including their saved passkeys.`
+              }
+            >
+              <button
+                type="button"
+                onClick={() => openModal({ type: "clear_all_documents" })}
+                disabled={documentCount === 0}
+                className="inline-flex items-center gap-1.5 mt-2 text-sm font-medium text-red-600 hover:text-red-700 disabled:text-gray-300 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <Trash2 className="w-4 h-4" />
+                Clear all documents
+              </button>
+            </SettingsRow>
           </SettingsSection>
 
           {/* Support */}
