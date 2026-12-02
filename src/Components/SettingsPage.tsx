@@ -56,6 +56,24 @@ function SettingsRow({
   );
 }
 
+function SettingsLinkRow({ title, description, href }: { title: string; description: string; href: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      style={{ padding: "0.6rem" }}
+      className="flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition-colors"
+    >
+      <div className="flex-1 min-w-0 pr-4">
+        <p className="text-base font-semibold text-gray-900 mb-1">{title}</p>
+        <p className="text-sm text-gray-500 leading-relaxed">{description}</p>
+      </div>
+      <ChevronRight className="w-4 h-4 text-gray-400 shrink-0" />
+    </a>
+  );
+}
+
 export function SettingsPage({ onBack }: SettingsPageProps) {
   const { documents, openModal } = useApp();
   const documentCount = documents.length;
@@ -128,19 +146,15 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
 
           {/* Legal */}
           <SettingsSection title="Legal">
-            <SettingsRow
+            <SettingsLinkRow
               title="Privacy Policy"
               description="Learn how we handle your data and protect your privacy."
-              onClick={() =>
-                window.open("https://confishare.io/privacy-policy", "_blank")
-              }
+              href="https://confishare.io/privacy-policy"
             />
-            <SettingsRow
+            <SettingsLinkRow
               title="Terms of Service"
-              description="Read the terms that govern your use of Confishare"
-              onClick={() =>
-                window.open("https://confishare.io/terms-of-service", "_blank")
-              }
+              description="Read the terms that govern your use of ConfiShare."
+              href="https://confishare.io/terms-of-service"
             />
           </SettingsSection>
 

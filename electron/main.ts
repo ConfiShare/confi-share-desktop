@@ -7,7 +7,7 @@ import { decryptCDCContainer, decryptPayloadWithKey } from './crypto.js'
 import { convertToPdfSecurely, ensureConversionDirReady } from './conversion.js'
 import { openCDCFile, cleanupSession, cleanupAllSessions } from './documentProcessor.js'
 
-const { app, BrowserWindow, ipcMain, safeStorage, session } = electron
+const { app, BrowserWindow, ipcMain, safeStorage, session, shell } = electron
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -289,8 +289,16 @@ function createWindow() {
     win?.show()
   })
 
-  // Block all external redirects and shell opening handlers
-  win.webContents.setWindowOpenHandler(() => {
+  // Open only the legal pages in the system browser. Keep other popups blocked.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (
+      url === 'https://confishare.io/privacy-policy' ||
+      url === 'https://confishare.io/terms-of-service'
+    ) {
+      void shell.openExternal(url).catch((error) => {
+        console.error('Failed to open legal page:', error)
+      })
+    }
     return { action: 'deny' }
   })
 
