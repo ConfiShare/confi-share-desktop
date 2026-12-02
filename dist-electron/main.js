@@ -434,7 +434,7 @@ async function xe(t, e) {
     throw U(x), S;
   }
 }
-const { app: w, BrowserWindow: N, ipcMain: y, safeStorage: F, session: he } = Q, J = i.dirname(Y(import.meta.url)), T = i.join(w.getPath("userData"), "secure_metadata.json"), R = i.join(w.getPath("userData"), "documents.json"), B = i.join(w.getPath("userData"), "stored_docs");
+const { app: w, BrowserWindow: N, ipcMain: y, safeStorage: F, session: he, shell: we } = Q, J = i.dirname(Y(import.meta.url)), T = i.join(w.getPath("userData"), "secure_metadata.json"), R = i.join(w.getPath("userData"), "documents.json"), B = i.join(w.getPath("userData"), "stored_docs");
 a.existsSync(B) || a.mkdirSync(B, { recursive: !0 });
 function V() {
   if (!a.existsSync(T)) return {};
@@ -546,10 +546,10 @@ y.handle("secure:remove-doc-data", async (t, e) => {
   return r[e] ? (delete r[e], G(r), !0) : !1;
 });
 process.env.APP_ROOT = i.join(J, "..");
-const O = process.env.VITE_DEV_SERVER_URL, De = i.join(process.env.APP_ROOT, "dist-electron"), X = i.join(process.env.APP_ROOT, "dist");
+const O = process.env.VITE_DEV_SERVER_URL, je = i.join(process.env.APP_ROOT, "dist-electron"), X = i.join(process.env.APP_ROOT, "dist");
 process.env.VITE_PUBLIC = O ? i.join(process.env.APP_ROOT, "public") : X;
 let m;
-const we = i.join(process.env.VITE_PUBLIC, "app-icon.png");
+const ve = i.join(process.env.VITE_PUBLIC, "app-icon.png");
 y.handle("window:set-content-protection", async (t, e) => {
   try {
     const r = N.fromWebContents(t.sender);
@@ -558,7 +558,7 @@ y.handle("window:set-content-protection", async (t, e) => {
     return console.error("Failed to set content protection:", r), !1;
   }
 });
-function ve(t) {
+function Se(t) {
   const e = (t.control || t.meta) && ["Equal", "NumpadAdd", "Minus", "NumpadSubtract", "Digit0", "Numpad0"].includes(t.code), r = (t.control || t.meta) && t.code === "KeyP", n = (t.control || t.meta) && t.code === "KeyS", o = (w.isPackaged || !O) && (t.code === "F12" || (t.control || t.meta) && t.shift && t.code === "KeyI" || (t.control || t.meta) && t.alt && t.code === "KeyI");
   return e || r || n || o;
 }
@@ -572,7 +572,7 @@ function q() {
     backgroundColor: "#ffffff",
     show: !1,
     // Don't show the window until it's ready to avoid white screen
-    icon: we,
+    icon: ve,
     webPreferences: {
       preload: i.join(J, "preload.js"),
       contextIsolation: !0,
@@ -583,12 +583,14 @@ function q() {
   }), m.webContents.on("zoom-changed", (t) => {
     t.preventDefault(), m?.webContents.setZoomFactor(1);
   }), m.webContents.on("before-input-event", (t, e) => {
-    e.type === "keyDown" && ve(e) && t.preventDefault();
+    e.type === "keyDown" && Se(e) && t.preventDefault();
   }), m.webContents.on("context-menu", (t) => {
     t.preventDefault();
   }), m.once("ready-to-show", () => {
     m?.show();
-  }), m.webContents.setWindowOpenHandler(() => ({ action: "deny" })), m.webContents.on("will-navigate", (t) => {
+  }), m.webContents.setWindowOpenHandler(({ url: t }) => ((t === "https://confishare.io/privacy-policy" || t === "https://confishare.io/terms-of-service") && we.openExternal(t).catch((e) => {
+    console.error("Failed to open legal page:", e);
+  }), { action: "deny" })), m.webContents.on("will-navigate", (t) => {
     t.preventDefault();
   }), (w.isPackaged || !O) && m.webContents.on("devtools-opened", () => {
     m?.webContents.closeDevTools();
@@ -619,7 +621,7 @@ w.on("will-quit", () => {
   }
 });
 export {
-  De as MAIN_DIST,
+  je as MAIN_DIST,
   X as RENDERER_DIST,
   O as VITE_DEV_SERVER_URL
 };
