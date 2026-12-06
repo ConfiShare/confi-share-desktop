@@ -42,6 +42,11 @@ export interface ResetPasswordInput {
   newPassword: string;
 }
 
+export interface ChangePasswordInput {
+  oldPassword: string;
+  newPassword: string;
+}
+
 export const OFFLINE_AUTH_MESSAGE =
   'No internet connection. You need to be online to sign in the first time. After that, ConfiShare works offline.';
 
@@ -104,6 +109,15 @@ export const authService = {
   async resetPassword({ email, token, newPassword }: ResetPasswordInput): Promise<void> {
     ensureOnline();
     await apiRequest('/auth/reset-password', { method: 'POST', body: { email, token, newPassword } });
+  },
+
+  async changePassword({ oldPassword, newPassword }: ChangePasswordInput): Promise<void> {
+    ensureOnline();
+    await apiRequest('/auth/users/change-password', {
+      method: 'POST',
+      auth: 'required',
+      body: { oldPassword, newPassword },
+    });
   },
 
   async deleteAccount(): Promise<void> {

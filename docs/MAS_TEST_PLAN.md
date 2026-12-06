@@ -68,10 +68,14 @@ Prepare:
   - `~/Library/Containers/io.confishare.mac/Data/Library/Application Support/ConfiShare/` (path may vary by Electron userData naming).
   - Expected: no plaintext password/token in `secure_metadata.json`; encrypted values only.
 
-## 3. Account creation and deletion
+## 3. Account password and deletion
 
 - Register the disposable account in the app and complete email verification.
   - Expected: it can sign in and use the app.
+- Open About ConfiShare > Account > Change password. Try an incorrect current password, then a new password shorter than six characters, then mismatched confirmation.
+  - Expected: useful errors; the account password remains unchanged.
+- Change the disposable account's password using its correct current password.
+  - Expected: success message. Sign out, verify the old password fails, and sign in with the new password.
 - Open About ConfiShare > Account > Delete my account, then cancel.
   - Expected: the account remains usable.
 - Open the confirmation again and choose Delete account while online.
