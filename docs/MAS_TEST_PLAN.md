@@ -16,6 +16,7 @@ Do not try to launch the distribution `.app` directly; Apple re-signs it after A
 Prepare:
 
 - Valid test account
+- Separate disposable account for the account-deletion test (do not delete the reviewer's main demo account)
 - PDF file
 - PNG/JPG image
 - DOCX
@@ -67,7 +68,19 @@ Prepare:
   - `~/Library/Containers/io.confishare.mac/Data/Library/Application Support/ConfiShare/` (path may vary by Electron userData naming).
   - Expected: no plaintext password/token in `secure_metadata.json`; encrypted values only.
 
-## 3. File import
+## 3. Account creation and deletion
+
+- Register the disposable account in the app and complete email verification.
+  - Expected: it can sign in and use the app.
+- Open About ConfiShare > Account > Delete my account, then cancel.
+  - Expected: the account remains usable.
+- Open the confirmation again and choose Delete account while online.
+  - Expected: the server confirms deletion, imported local files and saved access data are removed, and the app returns to sign-in.
+- Try signing in with the deleted account.
+  - Expected: sign-in fails. Confirm server-side associated data is removed or retained only where legally required before claiming full erasure to Apple.
+- Include this flow in the App Review recording. Use a separate account so the supplied review credentials continue to work.
+
+## 4. File import
 
 - Use the import picker and select a PDF.
   - Expected: file is imported and stored under the app container.
@@ -86,7 +99,7 @@ Prepare:
 - Confirm the app cannot read an arbitrary file the user did not select.
   - Expected: sandbox denies it; app reports an error rather than crashing.
 
-## 4. Document viewing
+## 5. Document viewing
 
 For each imported document, verify the correct viewer:
 
@@ -107,7 +120,7 @@ For each imported document, verify the correct viewer:
 - Navigate back to the document list and open a different document.
   - Expected: previous content is replaced; no stale preview.
 
-## 5. Legacy Office limitation
+## 6. Legacy Office limitation
 
 - Import and open a legacy `.doc` or `.ppt`.
   - Expected: a clear message that legacy Office conversion is unavailable in the Mac App Store build and that the user should convert to PDF or DOCX/XLSX/XLS/PPTX.
@@ -117,7 +130,7 @@ For each imported document, verify the correct viewer:
 - Confirm normal DOCX/XLSX/XLS/PPTX still preview.
 - In Activity Monitor, confirm no LibreOffice/soffice process appears during any test.
 
-## 6. Secure storage and Keychain
+## 7. Secure storage and Keychain
 
 - Sign in; quit; relaunch.
   - Expected: session restored.
@@ -128,7 +141,7 @@ For each imported document, verify the correct viewer:
 - Move the app container aside or use a fresh test user, then relaunch.
   - Expected: app handles the missing secure state without crashing and asks for sign-in/access code again.
 
-## 7. Network access
+## 8. Network access
 
 - Sign in and activate DRM with networking enabled.
   - Expected: API calls to `server.confishare.io` succeed.
@@ -139,7 +152,7 @@ For each imported document, verify the correct viewer:
 - Block network access for the app in a test environment, if possible.
   - Expected: clear errors only; no unhandled rejection or renderer crash.
 
-## 8. Sandbox observations
+## 9. Sandbox observations
 
 - Confirm the app can read files chosen through the file picker.
 - Confirm the app cannot read `/Users/<you>/Documents` or other arbitrary paths without selection.
@@ -149,7 +162,7 @@ For each imported document, verify the correct viewer:
 - Try a native screenshot and a ScreenCaptureKit-based capture while a document is open.
   - Record the actual outcome. Electron cannot guarantee capture blocking for newer macOS capture apps.
 
-## 9. Package validation
+## 10. Package validation
 
 After building the distribution package:
 
@@ -170,7 +183,7 @@ Expected:
 - `.pkg` is signed by Mac Installer Distribution
 - `.pkg` payload contains the app and embedded profile
 
-## 10. Evidence to record
+## 11. Evidence to record
 
 For each test, record:
 

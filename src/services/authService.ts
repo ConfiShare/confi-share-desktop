@@ -105,4 +105,9 @@ export const authService = {
     ensureOnline();
     await apiRequest('/auth/reset-password', { method: 'POST', body: { email, token, newPassword } });
   },
+
+  async deleteAccount(): Promise<void> {
+    ensureOnline();
+    await apiRequest('/auth/account', { method: 'DELETE', auth: 'required' });
+  },
 };

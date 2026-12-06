@@ -1,5 +1,9 @@
+import { useState } from "react";
 import { ChevronRight, Mail, ArrowLeft, Trash2 } from "lucide-react";
 import { useApp } from "../store/AppContext";
+import { useAuth } from "../store/authContext";
+import { authService } from "../services/authService";
+import { Modal } from "./Modal";
 
 interface SettingsPageProps {
   onBack: () => void;
@@ -75,8 +79,32 @@ function SettingsLinkRow({ title, description, href }: { title: string; descript
 }
 
 export function SettingsPage({ onBack }: SettingsPageProps) {
-  const { documents, openModal } = useApp();
+  const { documents, openModal, clearAllDocuments } = useApp();
+  const { logout } = useAuth();
+  const [showDeleteAccount, setShowDeleteAccount] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const documentCount = documents.length;
+
+  async function handleDeleteAccount() {
+    setIsDeletingAccount(true);
+    setDeleteError("");
+    try {
+      await authService.deleteAccount();
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : "Could not delete your account. Please try again.");
+      setIsDeletingAccount(false);
+      return;
+    }
+
+    try {
+      await clearAllDocuments();
+    } catch (error) {
+      console.error("Failed to clear local documents after account deletion:", error);
+    } finally {
+      await logout();
+    }
+  }
 
   return (
     <div className="flex-1 flex flex-col h-full bg-gray-50 overflow-hidden">
@@ -101,6 +129,23 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
               title="How security works"
               description="Every document is protected with a unique access code. Only recipients with the correct code can view the document contents."
             />
+          </SettingsSection>
+
+          {/* Account */}
+          <SettingsSection title="Account">
+            <SettingsRow
+              title="Delete account"
+              description="Permanently delete your ConfiShare account and remove imported documents from this device."
+            >
+              <button
+                type="button"
+                onClick={() => setShowDeleteAccount(true)}
+                className="inline-flex items-center gap-1.5 mt-2 text-sm font-medium text-red-600 hover:text-red-700 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                Delete my account
+              </button>
+            </SettingsRow>
           </SettingsSection>
 
           {/* Documents */}
@@ -167,6 +212,38 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
           </SettingsSection>
         </div>
       </div>
+      {showDeleteAccount && (
+        <Modal onClose={() => { if (!isDeletingAccount) setShowDeleteAccount(false); }} size="sm">
+          <div className="px-4 py-5 text-center">
+            <div className="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-5">
+              <Trash2 className="w-7 h-7 text-red-600" />
+            </div>
+            <h2 className="text-lg font-semibold text-gray-900 mb-2">Delete your account?</h2>
+            <p className="text-sm text-gray-500 leading-relaxed mb-5">
+              This permanently deletes your ConfiShare account. Imported documents and saved access data on this device will also be removed. This cannot be undone.
+            </p>
+            {deleteError && <p role="alert" className="text-sm text-red-600 mb-4">{deleteError}</p>}
+            <div className="flex w-full gap-3">
+              <button
+                type="button"
+                onClick={() => setShowDeleteAccount(false)}
+                disabled={isDeletingAccount}
+                className="flex-1 py-3 rounded-xl bg-gray-100 text-gray-700 font-semibold hover:bg-gray-200 disabled:opacity-60 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleDeleteAccount()}
+                disabled={isDeletingAccount}
+                className="flex-1 py-3 rounded-xl bg-red-600 text-white font-semibold hover:bg-red-700 disabled:opacity-60 cursor-pointer"
+              >
+                {isDeletingAccount ? "Deleting..." : "Delete account"}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
