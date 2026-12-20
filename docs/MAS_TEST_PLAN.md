@@ -17,22 +17,9 @@ Prepare:
 
 - Valid test account
 - Separate disposable account for the account-deletion test (do not delete the reviewer's main demo account)
-- PDF file
-- PNG/JPG image
-- DOCX
-- XLSX
-- PPTX
-- ODT
-- ODS
-- ODP
-- CSV
-- TXT
-- RTF
-- `.cdc` protected document
+- `.cdc` protected documents containing PDF, image, Office, spreadsheet, and text examples
 - `.zip` containing a `.cdc` document
-- Legacy `.doc`
-- Legacy `.xls` (should preview natively)
-- Legacy `.ppt`
+- `.cdc` documents containing legacy `.doc`, `.xls`, and `.ppt` examples
 - At least one document with a valid access code
 - At least one document with an expired/revoked access code
 - A sample file larger than 25 MB, if the product supports it
@@ -86,14 +73,14 @@ Prepare:
 
 ## 4. File import
 
-- Use the import picker and select a PDF.
-  - Expected: file is imported and stored under the app container.
-- Import DOCX, XLSX, XLS, PPTX, ODT, ODS, ODP, CSV, TXT, RTF, and an image.
-  - Expected: all import successfully.
+- Use the import picker and select an ordinary PDF or Office file.
+  - Expected: the app explains that only `.cdc` and `.zip` files can be imported.
 - Import a `.cdc` document.
   - Expected: import succeeds; document appears in the list.
 - Import a `.zip` containing a `.cdc` document.
   - Expected: archive is handled as designed; no path traversal or write outside the container.
+- Import protected `.cdc` examples containing PDF, Office, spreadsheet, text, and image content.
+  - Expected: each imports and opens in its appropriate viewer.
 - Import a document with an access code.
   - Expected: access-code prompt/flow works.
 - Import a document with an invalid access code.
@@ -149,8 +136,12 @@ For each imported document, verify the correct viewer:
 
 - Sign in and activate DRM with networking enabled.
   - Expected: API calls to `server.confishare.io` succeed.
-- Open an already authorized document while offline.
-  - Expected: offline behavior matches the product design; no crash.
+- Open a document while offline using a token for the signed-in account and within its granted offline window.
+  - Expected: it opens until the earlier of token expiry and access expiry.
+- Try the same file with another account, an expired offline token, or the device clock set behind the last observed server time.
+  - Expected: offline access is refused without showing document content.
+- Reconnect after the sender revokes or expires access, then open the document.
+  - Expected: the app refuses access and removes the local copy as designed.
 - Try first-time activation while offline.
   - Expected: clear network error.
 - Block network access for the app in a test environment, if possible.

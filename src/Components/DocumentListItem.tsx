@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { FileText, MoreVertical, Key, Eye, Trash2 } from 'lucide-react';
 import type { ConfiDocument } from '../types';
 import { StatusBadge } from './StatusBadge';
-import { formatExpiry, useApp } from '../store/AppContext';
+import { formatOfflineAccess, useApp } from '../store/AppContext';
 
 interface DocumentListItemProps {
   doc: ConfiDocument;
@@ -83,8 +83,8 @@ export function DocumentListItem({
         <p className="text-sm font-medium text-gray-900 truncate">{doc.name}</p>
         <div className="flex items-center gap-2 mt-0.5">
           <StatusBadge status={doc.status} />
-          {doc.realDocId && (
-            <span className="text-[9px] text-gray-400">{formatExpiry(doc.expiresAt)}</span>
+          {formatOfflineAccess(doc) && (
+            <span className="text-[9px] text-gray-400">{formatOfflineAccess(doc)}</span>
           )}
         </div>
       </div>

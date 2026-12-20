@@ -1,235 +1,227 @@
-import type { CdcContainer } from '../types';
+/**
+ * Viewer DRM endpoints (ConfiShare API v1) and the refusal table that maps
+ * every activate / offline-token failure to what the app shows and does.
+ *
+ *   POST /drm/activate              { docId, passKey, deviceId, otp? }
+ *     → { docId, fileName, relation, expiresAt, offlineExpiresAt }   (no token)
+ *   POST /drm/:docId/offline-token  { deviceId, otp? }
+ *     → { offlineToken, offlineExpiresAt }
+ *
+ * Both need the signed-in viewer's token (`Authorization: Bearer`).
+ * Offline tokens are no longer returned by activate, and lease renewal is gone.
+ */
 import { ApiError, apiRequest, unwrapData } from './apiClient';
 import { getDeviceId } from './deviceId';
 
-export interface ActivationResponse {
-  offlineToken: string;
-  offlineExpiresAt: string;
-  offlineDays: number;
-}
-
-interface DecryptedDocumentData {
-  // decryptedPayload -> JSON.parse(...) produces this structure.
-  // `file` is a base64 string; AppContext turns it back into a Blob.
-  file: string;
+export interface ActivationResult {
   docId?: string;
-  id?: string;
-  [key: string]: unknown;
+  fileName?: string;
+  relation?: string;
+  /** When this viewer's access ends; null = no end date. */
+  expiresAt: string | null;
+  /** End of this viewer's current offline window; null = none. */
+  offlineExpiresAt: string | null;
 }
 
-type DrmUnlockErrorKind =
-  | 'invalid_access_code'
-  | 'access_revoked'
-  | 'activation_failed'
-  // Viewer access control (403 ACCESS_DENIED data.code / 401)
+export interface OfflineTokenResult {
+  offlineToken: string;
+  offlineExpiresAt: string | null;
+}
+
+/** Texts shown to the user (section 3 of the backend brief). */
+export const ACCESS_MESSAGES = {
+  documentExpired: 'This document has expired',
+  recipientExpired: 'Your access to this document has ended',
+  recipientRevoked: 'The sender has removed your access to this document',
+  documentRevoked: 'The sender revoked this document',
+  notARecipient: "This document wasn't shared with your account",
+  onlineOnly: 'Available online only',
+  signIn: 'Sign in to ConfiShare to open this document.',
+  sessionExpired: 'Your session has expired. Please sign in again.',
+  invalidPassKey: 'That pass key is not correct',
+  connectToOpen: 'Connect to the internet to open this document',
+  differentAccount:
+    'This copy was shared with a different account. Sign in with that account or connect to the internet.',
+  offlineEnded:
+    'Your offline access to this document has ended. Connect to the internet to keep viewing it.',
+} as const;
+
+export type AccessErrorKind =
+  | 'document_expired'
+  | 'recipient_expired'
+  | 'recipient_revoked'
+  | 'document_revoked'
+  | 'not_a_recipient'
+  | 'offline_not_granted'
   | 'auth_required'
+  | 'session_expired'
   | 'email_otp_required'
   | 'invalid_email_otp'
-  | 'not_a_recipient'
-  | 'session_expired';
+  | 'invalid_pass_key'
+  /** Network error, timeout or 5xx: use the offline path, never delete. */
+  | 'unreachable'
+  /** Offline path refused (no token, expired, clock set back, ...). */
+  | 'offline_unavailable'
+  /** Offline token's email is not the signed-in account. */
+  | 'wrong_account'
+  /** docId is on the local blocklist. */
+  | 'blocked'
+  | 'failed';
 
-export class DrmUnlockError extends Error {
-  kind: DrmUnlockErrorKind;
+/**
+ * What the app must do about a refusal:
+ *  - delete:       close, delete local copy + token, blocklist (section 4)
+ *  - forget_token: delete this doc's offline token only, keep the file
+ *  - sign_in:      show sign-in, then retry
+ *  - otp:          show email-code entry, retry with otp
+ *  - offline:      fall back to the offline path
+ *  - none:         just show the message
+ */
+export type AccessAction = 'delete' | 'forget_token' | 'sign_in' | 'otp' | 'offline' | 'none';
+
+const ACTION_BY_KIND: Record<AccessErrorKind, AccessAction> = {
+  document_expired: 'delete',
+  recipient_expired: 'delete',
+  recipient_revoked: 'delete',
+  document_revoked: 'delete',
+  not_a_recipient: 'forget_token',
+  offline_not_granted: 'none',
+  auth_required: 'sign_in',
+  session_expired: 'sign_in',
+  email_otp_required: 'otp',
+  invalid_email_otp: 'otp',
+  invalid_pass_key: 'none',
+  unreachable: 'offline',
+  offline_unavailable: 'none',
+  wrong_account: 'none',
+  blocked: 'none',
+  failed: 'none',
+};
+
+export class AccessError extends Error {
+  kind: AccessErrorKind;
+  action: AccessAction;
   status?: number;
   /** For email_otp_required: where the 5-digit code was sent (data.email). */
   email?: string;
+  /** Backend docId the refusal is about, when known (used for section 4 cleanup). */
+  docId?: string;
 
-  constructor(kind: DrmUnlockErrorKind, message: string, status?: number, email?: string) {
+  constructor(kind: AccessErrorKind, message: string, extra: { status?: number; email?: string } = {}) {
     super(message);
-    this.name = 'DrmUnlockError';
+    this.name = 'AccessError';
     this.kind = kind;
-    this.status = status;
-    this.email = email;
+    this.action = ACTION_BY_KIND[kind];
+    this.status = extra.status;
+    this.email = extra.email;
   }
 }
 
-/** Map an Activate failure to DrmUnlockError, branching on data.code (never on message). */
-function toActivationError(error: ApiError): DrmUnlockError {
-  const { status, message } = error;
-
-  if (status === 401) {
-    return new DrmUnlockError('session_expired', 'Your session has expired. Please sign in again.', status);
+/**
+ * Maps an activate / offline-token failure to an AccessError. Branches on the
+ * HTTP status and `code` (data.code, or top-level code), never on wording,
+ * except for the two 400s the API sends without a code.
+ */
+export function classifyAccessError(error: unknown): AccessError {
+  if (error instanceof AccessError) return error;
+  if (!(error instanceof ApiError)) {
+    // fetch threw something unexpected: treat as unreachable, never delete.
+    return new AccessError('unreachable', error instanceof Error ? error.message : 'Network error');
   }
 
-  if (error.error === 'ACCESS_DENIED') {
-    switch (error.code) {
-      case 'AUTH_REQUIRED':
-        return new DrmUnlockError('auth_required', 'Sign in to ConfiShare to open this document.', status);
-      case 'EMAIL_OTP_REQUIRED':
-        return new DrmUnlockError(
-          'email_otp_required',
-          message,
-          status,
-          typeof error.data?.email === 'string' ? error.data.email : undefined
-        );
-      case 'INVALID_EMAIL_OTP':
-        return new DrmUnlockError('invalid_email_otp', message, status);
-      case 'NOT_A_RECIPIENT':
-        return new DrmUnlockError(
-          'not_a_recipient',
-          "This document wasn't shared with your account. Sign in with the email address it was sent to.",
-          status
-        );
-      case 'RECIPIENT_REVOKED':
-        return new DrmUnlockError('access_revoked', 'Access to this document has been revoked by the owner.', status);
-    }
+  const { status, code } = error;
+  // apiClient fills in "Request failed (<status>)" when the body had no message.
+  const message = /^Request failed \(\d+\)$/.test(error.message) ? '' : error.message;
+  const opts = { status };
+
+  if (status === 0 || status >= 500) return new AccessError('unreachable', message, opts);
+  if (status === 410) return new AccessError('document_expired', ACCESS_MESSAGES.documentExpired, opts);
+
+  switch (code) {
+    case 'DOCUMENT_EXPIRED':
+      return new AccessError('document_expired', ACCESS_MESSAGES.documentExpired, opts);
+    case 'RECIPIENT_EXPIRED':
+      return new AccessError('recipient_expired', message?.trim() || ACCESS_MESSAGES.recipientExpired, opts);
+    case 'RECIPIENT_REVOKED':
+      return new AccessError('recipient_revoked', ACCESS_MESSAGES.recipientRevoked, opts);
+    case 'DOCUMENT_REVOKED':
+      return new AccessError('document_revoked', ACCESS_MESSAGES.documentRevoked, opts);
+    case 'NOT_A_RECIPIENT':
+      return new AccessError('not_a_recipient', ACCESS_MESSAGES.notARecipient, opts);
+    case 'OFFLINE_ACCESS_NOT_GRANTED':
+      return new AccessError('offline_not_granted', ACCESS_MESSAGES.onlineOnly, opts);
+    case 'AUTH_REQUIRED':
+      return new AccessError('auth_required', ACCESS_MESSAGES.signIn, opts);
+    case 'EMAIL_OTP_REQUIRED':
+      return new AccessError('email_otp_required', message, {
+        status,
+        email: typeof error.data?.email === 'string' ? error.data.email : undefined,
+      });
+    case 'INVALID_EMAIL_OTP':
+      return new AccessError('invalid_email_otp', message, opts);
   }
 
-  // Previous behaviour for everything else.
-  if (status === 403 || status === 410 || isRevocationMessage(message)) {
-    return new DrmUnlockError('access_revoked', 'Access to this document has been revoked by the owner.', status);
+  // 401 token error, and 401 "Account not found. Please sign in again."
+  if (status === 401 || /account not found/i.test(message)) {
+    return new AccessError('session_expired', ACCESS_MESSAGES.sessionExpired, opts);
   }
-  return new DrmUnlockError('activation_failed', message || 'Failed to activate document', status);
+  if (status === 400 && /invalid pass ?key/i.test(message)) {
+    return new AccessError('invalid_pass_key', ACCESS_MESSAGES.invalidPassKey, opts);
+  }
+  // "Document has been revoked and cannot be activated" / "Document revoked"
+  if (status === 400 && /revoked/i.test(message)) {
+    return new AccessError('document_revoked', ACCESS_MESSAGES.documentRevoked, opts);
+  }
+  return new AccessError('failed', message || 'Could not open this document.', opts);
 }
 
-function isRevocationMessage(message: string): boolean {
-  const normalized = message.toLowerCase();
-  return (
-    normalized.includes('revok') ||
-    normalized.includes('withdrawn') ||
-    normalized.includes('no longer available') ||
-    normalized.includes('access denied')
-  );
-}
-
-function getErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message.trim()) {
-    return error.message;
-  }
-  return fallback;
-}
-
-export function isAccessRevokedError(error: unknown): boolean {
-  if (error instanceof DrmUnlockError) {
-    return error.kind === 'access_revoked';
-  }
-  const message = getErrorMessage(error, '');
-  return isRevocationMessage(message);
+function asNullableString(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value : null;
 }
 
 export const drmService = {
-  /**
-   * POST /drm/activate { docId, passKey, deviceId, otp? } to get an offline token.
-   * Sends `Authorization: Bearer` when the user is signed in, so the open is
-   * recorded in the owner's audit log under their account.
-   */
-  async activate(docId: string, passKey: string, otp?: string): Promise<ActivationResponse> {
+  /** POST /drm/activate. Records the open in the owner's log; returns access dates. */
+  async activate(docId: string, passKey: string, otp?: string): Promise<ActivationResult> {
     const deviceId = await getDeviceId();
     try {
       const body = await apiRequest('/drm/activate', {
         method: 'POST',
-        auth: 'optional',
+        auth: 'required',
         body: { docId, passKey, ...(deviceId ? { deviceId } : {}), ...(otp ? { otp } : {}) },
       });
-      // Backend returns { message: "...", data: { ... } }
-      return unwrapData<ActivationResponse>(body);
+      const data = (unwrapData<Record<string, unknown>>(body) ?? {}) as Record<string, unknown>;
+      return {
+        docId: asNullableString(data.docId) ?? undefined,
+        fileName: asNullableString(data.fileName) ?? undefined,
+        relation: asNullableString(data.relation) ?? undefined,
+        expiresAt: asNullableString(data.expiresAt),
+        offlineExpiresAt: asNullableString(data.offlineExpiresAt),
+      };
     } catch (error) {
-      if (error instanceof ApiError) throw toActivationError(error);
-      throw error;
+      throw classifyAccessError(error);
     }
   },
 
-  /**
-   * Attempts to unlock a document. 
-   * Follows the refined flow: always prompt for passKey, 
-   * skip backend activation if a valid offline token exists.
-   */
-  async unlockDocument(
+  /** POST /drm/:docId/offline-token. Same access checks as activate. */
+  async collectOfflineToken(
     docId: string,
-    container: CdcContainer,
-    passKey: string,
-    options?: { otp?: string }
-  ): Promise<{ decryptedData: DecryptedDocumentData; realDocId: string; offlineExpiresAt?: string }> {
-    if (!window.drmApi) {
-      console.error('window.drmApi is undefined. Preload script may have failed to load.');
-      throw new Error('Internal Error: DRM interface not available. Please restart the application.');
-    }
-
-    // 1. Decipher container with passKey to recover realDocId AND contentKey
-    // This also serves as validation of the passKey
-    let decryptedPayload = '';
-    let contentKey = '';
+    otp?: string,
+    options: { background?: boolean } = {}
+  ): Promise<OfflineTokenResult> {
+    const deviceId = await getDeviceId();
     try {
-      const result = await window.drmApi.decryptCDC(container, passKey);
-      decryptedPayload = result.decryptedPayload;
-      contentKey = result.contentKey;
-    } catch (e) {
-      console.error('Decryption failed during unlock:', e);
-      throw new DrmUnlockError(
-        'invalid_access_code',
-        'Invalid access code. Please check and try again.'
-      );
-    }
-    
-    const decryptedData = JSON.parse(decryptedPayload) as DecryptedDocumentData;
-    const realDocId = decryptedData.docId ?? decryptedData.id;
-
-    if (!realDocId) {
-       throw new Error("Invalid document: docId missing from payload");
-    }
-
-    // 2. Check if we already have a valid offline token and content key for this realDocId
-    const expiresAtStr = await window.drmApi.getSecureData(realDocId, 'offlineExpiresAt');
-    const now = new Date();
-    const isTokenValid = expiresAtStr && new Date(expiresAtStr) > now;
-
-    if (isTokenValid) {
-       console.log('Token is still valid, skipping backend activation.');
-       // We've already decrypted the payload, so we're good to go
-       return { decryptedData, realDocId, offlineExpiresAt: expiresAtStr };
-    }
-
-    // 3. Token missing or expired: Activate with backend using the REAL docId
-    console.log('Token invalid or missing, activating with backend...');
-    let activation: ActivationResponse;
-    try {
-      activation = await this.activate(realDocId, passKey, options?.otp);
+      const body = await apiRequest(`/drm/${encodeURIComponent(docId)}/offline-token`, {
+        method: 'POST',
+        auth: 'required',
+        signOutOn401: !options.background,
+        body: { ...(deviceId ? { deviceId } : {}), ...(otp ? { otp } : {}) },
+      });
+      const data = (unwrapData<Record<string, unknown>>(body) ?? {}) as Record<string, unknown>;
+      const offlineToken = asNullableString(data.offlineToken);
+      if (!offlineToken) throw new AccessError('failed', 'The server did not return an offline token.');
+      return { offlineToken, offlineExpiresAt: asNullableString(data.offlineExpiresAt) };
     } catch (error) {
-      if (error instanceof DrmUnlockError && error.kind !== 'access_revoked' && error.kind !== 'activation_failed') {
-        throw error; // viewer access-control outcomes are handled by the UI
-      }
-      if (isAccessRevokedError(error)) {
-        throw new DrmUnlockError(
-          'access_revoked',
-          'Access to this document has been revoked by the owner.'
-        );
-      }
-      if (error instanceof DrmUnlockError) {
-        throw error;
-      }
-      throw new DrmUnlockError(
-        'activation_failed',
-        getErrorMessage(error, 'Failed to activate document')
-      );
+      throw classifyAccessError(error);
     }
-    console.log('Activation Successful:', activation);
-
-    // 4. Store activation data, contentKey, and passKey securely
-    if (activation.offlineToken && activation.offlineExpiresAt) {
-      await window.drmApi.setSecureData(realDocId, 'offlineToken', activation.offlineToken);
-      await window.drmApi.setSecureData(realDocId, 'offlineExpiresAt', activation.offlineExpiresAt);
-      await window.drmApi.setSecureData(realDocId, 'contentKey', contentKey);
-      await window.drmApi.setSecureData(realDocId, 'passKey', passKey);
-      
-      // Map local id to real id
-      await window.drmApi.setSecureData(docId, 'realDocId', realDocId);
-    }
-
-    return { decryptedData, realDocId, offlineExpiresAt: activation.offlineExpiresAt };
   },
-
-  /**
-   * Checks if a document is locally unlocked and valid.
-   */
-  async isDocumentUnlocked(docId: string): Promise<boolean> {
-    if (!window.drmApi) return false;
-
-    // Check for realDocId mapping
-    const realDocId = await window.drmApi.getSecureData(docId, 'realDocId');
-    const effectiveId = realDocId || docId;
-
-    const expiresAtStr = await window.drmApi.getSecureData(effectiveId, 'offlineExpiresAt');
-    if (!expiresAtStr) return false;
-    return new Date(expiresAtStr) > new Date();
-  }
 };

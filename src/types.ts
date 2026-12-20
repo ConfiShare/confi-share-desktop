@@ -14,7 +14,11 @@ export interface ConfiDocument {
   name: string;
   displayName: string;
   status: DocumentStatus;
-  expiresAt: Date;
+  // Transient (never written to documents.json; the real values live in the
+  // secure store): how the open copy was opened, and until when it may open
+  // offline. offlineUntil null = online only.
+  viewMode?: 'online' | 'offline';
+  offlineUntil?: string | null;
   accessCode: string;
   sizeKb?: number;
   fileObject?: File;       // the actual imported File (transient)
@@ -32,6 +36,7 @@ export type ModalType =
   | 'enter_access_code'
   | 'view_access_code'
   | 'access_revoked'
+  | 'access_notice'
   | 'remove_document'
   | 'clear_all_documents';
 
@@ -39,6 +44,11 @@ export interface ModalState {
   type: ModalType;
   documentId?: string;
   pendingFiles?: File[] | null;
+  /** For 'access_notice': a message about access (revoked, expired, offline ended...). */
+  notice?: {
+    title: string;
+    message: string;
+  };
   importSummary?: {
     importedCount: number;
     failedCount: number;

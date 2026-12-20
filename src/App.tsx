@@ -27,7 +27,10 @@ function AppShell() {
     // }
     if (activeView === 'document' && activeDocumentId) {
       const doc = getDocumentById(activeDocumentId);
-      if (doc) return <DocumentViewer doc={doc} />;
+      // A protected document is shown only after openProtectedDocument put its
+      // decrypted copy in memory; never decrypt from the stored file here.
+      const canShow = doc && (!doc.cdcContainer || (!doc.isLocked && Boolean(doc.fileUrl)));
+      if (doc && canShow) return <DocumentViewer doc={doc} />;
     }
     // default home
     return hasDocuments ? <SelectDocumentPanel /> : <MainContent />;
@@ -63,12 +66,13 @@ function AuthGate({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <AppProvider>
-      <AuthProvider>
+    // AppProvider needs the signed-in account (offline tokens are per account).
+    <AuthProvider>
+      <AppProvider>
         <AuthGate>
           <AppShell />
         </AuthGate>
-      </AuthProvider>
-    </AppProvider>
+      </AppProvider>
+    </AuthProvider>
   );
 }

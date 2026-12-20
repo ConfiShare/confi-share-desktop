@@ -122,15 +122,13 @@ async function createDocumentFromFile(file: File): Promise<ConfiDocument> {
     }
   }
 
-  const expiry = new Date();
-  expiry.setMonth(expiry.getMonth() + 3);
-
+  // Access and offline dates come from the server on first open (activate)
+  // or from the file's own `offline` field; nothing is assumed at import.
   return {
     id: generateId(),
     name: file.name,
     displayName: getDisplayName(file.name),
     status: 'active',
-    expiresAt: expiry,
     // The passkey is unknown until the user enters it to open the document.
     accessCode: '',
     sizeKb: Math.round(file.size / 1024),
@@ -145,7 +143,7 @@ async function createDocumentFromFile(file: File): Promise<ConfiDocument> {
 export function ImportConfirmModal() {
   const { closeModal, openModal, modal, addDocument } = useApp();
   const [loading, setLoading] = useState(false);
-  const pendingFiles = modal.pendingFiles ?? [];
+  const pendingFiles = useMemo(() => modal.pendingFiles ?? [], [modal.pendingFiles]);
 
   const totalSize = useMemo(
     () => pendingFiles.reduce((sum, selectedFile) => sum + selectedFile.size, 0),
@@ -213,7 +211,7 @@ export function ImportConfirmModal() {
         const shortErrorList = errors.slice(0, 3).join('\n');
         alert(
           `No documents were imported.\n${
-            shortErrorList || 'Please ensure the files are supported (CDC, PDF, Office, spreadsheet, or image formats).'
+            shortErrorList || 'Please select a .cdc file or a .zip containing .cdc files.'
           }`
         );
         return;

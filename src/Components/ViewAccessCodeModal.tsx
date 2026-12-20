@@ -4,7 +4,7 @@ import { Modal } from "./Modal";
 import { useApp } from "../store/AppContext";
 
 export function ViewAccessCodeModal() {
-  const { closeModal, openModal, modal, getDocumentById } = useApp();
+  const { closeModal, openModal, modal, getDocumentById, getSavedPassKey } = useApp();
   const [visible, setVisible] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -20,23 +20,17 @@ export function ViewAccessCodeModal() {
   const docRealId = document?.realDocId;
   const hasInlineCode = Boolean(document?.accessCode);
 
-  // A passkey entered in an earlier session is kept (encrypted) in secure storage.
+  // A passkey entered in an earlier session is kept (encrypted, per account) in secure storage.
   useEffect(() => {
     if (!docId || hasInlineCode) return;
     let cancelled = false;
-    (async () => {
-      try {
-        const realId = docRealId ?? (await window.drmApi?.getSecureData(docId, "realDocId"));
-        const saved = realId ? await window.drmApi?.getSecureData(realId, "passKey") : null;
-        if (!cancelled && saved) setSavedCode(saved);
-      } catch (err) {
-        console.debug("Could not read saved access code", err);
-      }
-    })();
+    void getSavedPassKey(docId).then((saved) => {
+      if (!cancelled && saved) setSavedCode(saved);
+    });
     return () => {
       cancelled = true;
     };
-  }, [docId, docRealId, hasInlineCode]);
+  }, [docId, docRealId, hasInlineCode, getSavedPassKey]);
 
   function handleCopy() {
     if (!hasCode) return;

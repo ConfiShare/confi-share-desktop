@@ -54,6 +54,8 @@ contextBridge.exposeInMainWorld('drmApi', {
   setSecureData: (docId: string, key: string, value: string) => ipcRenderer.invoke('secure:set-data', docId, key, value),
   getSecureData: (docId: string, key: string) => ipcRenderer.invoke('secure:get-data', docId, key),
   removeDocData: (docId: string) => ipcRenderer.invoke('secure:remove-doc-data', docId),
+  removeDataWithPrefix: (prefix: string) => ipcRenderer.invoke('secure:remove-prefix', prefix),
+  getLastServerTime: () => ipcRenderer.invoke('clock:get-last-server-time'),
   // File & List Persistence
   saveList: (documents: any[]) => ipcRenderer.invoke('docs:save-list', documents),
   loadList: () => ipcRenderer.invoke('docs:load-list'),
@@ -66,9 +68,4 @@ contextBridge.exposeInMainWorld('drmApi', {
 // Allow renderer to request content protection toggling
 contextBridge.exposeInMainWorld('windowControls', {
   setContentProtection: (enable: boolean) => ipcRenderer.invoke('window:set-content-protection', enable),
-})
-
-contextBridge.exposeInMainWorld('confiShare', {
-  openFile: (path: string, passKey?: string) => ipcRenderer.invoke('open-cdc-file', path, passKey),
-  closeSession: (sessionDir: string) => ipcRenderer.invoke('close-cdc-session', sessionDir),
 })
