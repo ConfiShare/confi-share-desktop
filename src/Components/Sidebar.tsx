@@ -4,6 +4,7 @@ import { useApp } from '../store/AppContext';
 import { useAuth } from '../store/authContext';
 import { featureFlags } from '../config/featureFlags';
 import { DocumentListItem } from './DocumentListItem';
+import { Modal } from './Modal';
 
 /** "Ada Lovelace" → "AL"; falls back to the first letter of the email. */
 function getInitials(fullName: string | undefined, email: string): string {
@@ -16,6 +17,8 @@ function getInitials(fullName: string | undefined, email: string): string {
 export function Sidebar() {
   const { filteredDocuments, searchQuery, setSearchQuery, openModal, navigateTo, activeView } = useApp();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const { user, logout } = useAuth();
 
   function handleImport() {
@@ -24,6 +27,17 @@ export function Sidebar() {
 
   function handleSettings() {
     navigateTo('settings');
+  }
+
+  async function handleSignOut() {
+    setIsSigningOut(true);
+    try {
+      await logout();
+      navigateTo('home');
+      setShowSignOutConfirm(false);
+    } finally {
+      setIsSigningOut(false);
+    }
   }
 
   return (
@@ -140,18 +154,7 @@ export function Sidebar() {
               {user.fullName && <p className="text-xs text-gray-500 truncate">{user.email}</p>}
             </div>
             <button
-              onClick={() => {
-                if (
-                  !navigator.onLine &&
-                  !window.confirm(
-                    'You are offline. After signing out you will need an internet connection to sign in again and view your documents. Sign out anyway?'
-                  )
-                ) {
-                  return;
-                }
-                navigateTo('home');
-                void logout();
-              }}
+              onClick={() => setShowSignOutConfirm(true)}
               title="Sign out"
               aria-label="Sign out"
               className="w-9 h-9 shrink-0 flex items-center justify-center rounded-lg cursor-pointer transition-colors text-gray-500 hover:text-gray-700 hover:bg-gray-100"
@@ -161,6 +164,39 @@ export function Sidebar() {
           </div>
         )}
       </div>
+      {showSignOutConfirm && (
+        <Modal onClose={() => setShowSignOutConfirm(false)} size="sm">
+          <div className="flex flex-col items-center px-4 py-5 text-center">
+            <div className="w-14 h-14 rounded-full bg-emerald-50 flex items-center justify-center mb-5">
+              <LogOut className="w-7 h-7 text-[#059669]" />
+            </div>
+            <h2 className="text-lg font-semibold text-gray-900 mb-2">Sign out of ConfiShare?</h2>
+            <p className="text-sm text-gray-500 leading-relaxed mb-6">
+              {navigator.onLine
+                ? 'You will need to sign in again to access your documents.'
+                : 'You are offline. You will need an internet connection to sign in again and view your documents.'}
+            </p>
+            <div className="flex w-full gap-3">
+              <button
+                type="button"
+                onClick={() => setShowSignOutConfirm(false)}
+                disabled={isSigningOut}
+                className="flex-1 py-3 rounded-xl bg-gray-100 text-gray-700 font-semibold hover:bg-gray-200 disabled:opacity-60 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                disabled={isSigningOut}
+                className="flex-1 py-3 rounded-xl bg-[#059669] text-white font-semibold hover:bg-green-700 disabled:opacity-60 cursor-pointer"
+              >
+                {isSigningOut ? 'Signing out...' : 'Sign out'}
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
     </aside>
   );
 }

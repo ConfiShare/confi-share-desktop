@@ -1,9 +1,17 @@
-// import { Plus } from "lucide-react";
+import { useApp } from "../store/AppContext";
 
 export function SelectDocumentPanel() {
+  const { openModal } = useApp();
+
   return (
     <main className="flex-1 flex flex-col items-center justify-center bg-gray-50 h-full">
-      <div className="mb-5">
+      <button
+        type="button"
+        onClick={() => openModal({ type: "import_choose" })}
+        className="mb-5 rounded-2xl cursor-pointer transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+        aria-label="Import a document"
+        title="Import a document"
+      >
         <svg
           width="80"
           height="80"
@@ -23,12 +31,13 @@ export function SelectDocumentPanel() {
             strokeLinecap="round"
           />
         </svg>
-      </div>
+      </button>
       <h2 className="text-2xl font-bold text-gray-900 mb-2">
         Select a document
       </h2>
-      <p className="text-base text-gray-400 text-center max-w-xs leading-relaxed">
-        Choose a document from the sidebar to view its contents.
+      <p className="text-xs text-gray-400 text-center max-w-xs leading-relaxed">
+        Choose a document from the sidebar to view its contents, or click the
+        icon above to import one.
       </p>
     </main>
   );

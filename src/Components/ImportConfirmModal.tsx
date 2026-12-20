@@ -9,15 +9,6 @@ function generateId(): string {
   return Math.random().toString(36).slice(2, 10);
 }
 
-function generateCode(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  for (let i = 0; i < 32; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
-}
-
 async function getPdfPageCount(file: File): Promise<number> {
   // Read as ArrayBuffer and scan for /Type /Page markers — lightweight, no lib needed
   return new Promise((resolve) => {
@@ -131,16 +122,15 @@ async function createDocumentFromFile(file: File): Promise<ConfiDocument> {
     }
   }
 
-  const expiry = new Date();
-  expiry.setMonth(expiry.getMonth() + 3);
-
+  // Access and offline dates come from the server on first open (activate)
+  // or from the file's own `offline` field; nothing is assumed at import.
   return {
     id: generateId(),
     name: file.name,
     displayName: getDisplayName(file.name),
     status: 'active',
-    expiresAt: expiry,
-    accessCode: generateCode(),
+    // The passkey is unknown until the user enters it to open the document.
+    accessCode: '',
     sizeKb: Math.round(file.size / 1024),
     fileObject: file,
     fileUrl,
@@ -153,7 +143,7 @@ async function createDocumentFromFile(file: File): Promise<ConfiDocument> {
 export function ImportConfirmModal() {
   const { closeModal, openModal, modal, addDocument } = useApp();
   const [loading, setLoading] = useState(false);
-  const pendingFiles = modal.pendingFiles ?? [];
+  const pendingFiles = useMemo(() => modal.pendingFiles ?? [], [modal.pendingFiles]);
 
   const totalSize = useMemo(
     () => pendingFiles.reduce((sum, selectedFile) => sum + selectedFile.size, 0),
@@ -201,6 +191,12 @@ export function ImportConfirmModal() {
           continue;
         }
 
+        if (!isCdcFile(selectedFile)) {
+          failedCount += 1;
+          errors.push(`${selectedFile.name}: only .cdc or .zip files can be imported`);
+          continue;
+        }
+
         try {
           const newDoc = await createDocumentFromFile(selectedFile);
           await addDocument(newDoc);
@@ -215,7 +211,7 @@ export function ImportConfirmModal() {
         const shortErrorList = errors.slice(0, 3).join('\n');
         alert(
           `No documents were imported.\n${
-            shortErrorList || 'Please ensure the files are supported (CDC, PDF, Office, spreadsheet, or image formats).'
+            shortErrorList || 'Please select a .cdc file or a .zip containing .cdc files.'
           }`
         );
         return;

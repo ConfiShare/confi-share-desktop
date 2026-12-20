@@ -5,9 +5,9 @@ import path from 'node:path'
 import fs from 'node:fs'
 import { decryptCDCContainer, decryptPayloadWithKey } from './crypto.js'
 import { convertToPdfSecurely, ensureConversionDirReady } from './conversion.js'
-import { openCDCFile, cleanupSession, cleanupAllSessions } from './documentProcessor.js'
+import { cleanupAllSessions } from './documentProcessor.js'
 
-const { app, BrowserWindow, ipcMain, safeStorage, session } = electron
+const { app, BrowserWindow, ipcMain, safeStorage, session, shell } = electron
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
@@ -71,6 +71,21 @@ ipcMain.handle('docs:save-file-locally', async (_event, docId, fileName, arrayBu
   }
 });
 
+// Handler to delete an imported file. Only files inside stored_docs can be removed.
+ipcMain.handle('docs:delete-local-file', async (_event, localPath) => {
+  try {
+    if (typeof localPath !== 'string' || !localPath) return false;
+    const resolved = path.resolve(localPath);
+    const storedRoot = path.resolve(STORED_DOCS_DIR) + path.sep;
+    if (!resolved.startsWith(storedRoot)) return false;
+    if (fs.existsSync(resolved)) fs.unlinkSync(resolved);
+    return true;
+  } catch (error) {
+    console.error('Failed to delete local file:', error);
+    return false;
+  }
+});
+
 // Handler to read a local file
 ipcMain.handle('docs:read-local-file', async (_event, localPath) => {
   try {
@@ -114,26 +129,10 @@ ipcMain.handle('drm:convert-office-to-pdf', async (_event, docId, base64Data, or
   }
 });
 
-// IPC Handler to open CDC document through secure pipeline
-ipcMain.handle('open-cdc-file', async (_event, filePath, passKey) => {
-  try {
-    return await openCDCFile(filePath, passKey);
-  } catch (error: any) {
-    console.error('Secure CDC document viewer pipeline failed:', error);
-    throw new Error(error.message || 'Secure CDC document viewer pipeline failed.');
-  }
-});
-
-// IPC Handler to close CDC session workspace
-ipcMain.handle('close-cdc-session', async (_event, sessionDir) => {
-  try {
-    cleanupSession(sessionDir);
-    return true;
-  } catch (error) {
-    console.error('Failed to close secure session:', error);
-    return false;
-  }
-});
+// Protected documents are opened only by the renderer's openProtectedDocument
+// flow (activate when online, or a valid offline token when not). There is
+// deliberately no IPC that decrypts a .cdc from a saved pass key on its own,
+// so the old 'open-cdc-file' / 'close-cdc-session' handlers were removed.
 
 // Secure storage handlers using Electron's safeStorage
 ipcMain.handle('secure:set-data', async (_event, docId, key, value) => {
@@ -179,6 +178,68 @@ ipcMain.handle('secure:remove-doc-data', async (_event, docId) => {
   }
   return false;
 });
+
+// Removes every namespace whose name starts with `prefix` (used on sign-out to
+// clear all of one account's per-document offline tokens and pass keys).
+ipcMain.handle('secure:remove-prefix', async (_event, prefix) => {
+  if (typeof prefix !== 'string' || !prefix) return 0;
+  const metadata = readSecureMetadata();
+  const names = Object.keys(metadata).filter((name) => name.startsWith(prefix));
+  for (const name of names) delete metadata[name];
+  if (names.length) writeSecureMetadata(metadata);
+  return names.length;
+});
+
+// --- Latest server time (offline clock-tampering check) ---
+//
+// The renderer cannot read the API's `Date` header (it is not a CORS-exposed
+// header), so the main process records it from every API response. The latest
+// value is kept encrypted in the secure store and survives restarts.
+const API_URL_FILTER = { urls: ['https://server.confishare.io/*'] };
+const CLOCK_NAMESPACE = '__confishare_clock__';
+const CLOCK_KEY = 'lastServerTime';
+let lastServerTimeMs: number | null = null;
+
+function loadLastServerTime(): number | null {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return null;
+    const encrypted = readSecureMetadata()[CLOCK_NAMESPACE]?.[CLOCK_KEY];
+    if (!encrypted) return null;
+    const value = Number(safeStorage.decryptString(Buffer.from(encrypted, 'base64')));
+    return Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function recordServerTime(dateHeader: string) {
+  const ms = Date.parse(dateHeader);
+  if (!Number.isFinite(ms)) return;
+  if (lastServerTimeMs !== null && ms <= lastServerTimeMs) return;
+  lastServerTimeMs = ms;
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return;
+    const metadata = readSecureMetadata();
+    if (!metadata[CLOCK_NAMESPACE]) metadata[CLOCK_NAMESPACE] = {};
+    metadata[CLOCK_NAMESPACE][CLOCK_KEY] = safeStorage.encryptString(String(ms)).toString('base64');
+    writeSecureMetadata(metadata);
+  } catch (error) {
+    console.error('Failed to save server time:', error);
+  }
+}
+
+function trackServerTime() {
+  lastServerTimeMs = loadLastServerTime();
+  session.defaultSession.webRequest.onHeadersReceived(API_URL_FILTER, (details, callback) => {
+    const headers = details.responseHeaders ?? {};
+    const name = Object.keys(headers).find((key) => key.toLowerCase() === 'date');
+    const value = name ? headers[name]?.[0] : undefined;
+    if (value) recordServerTime(value);
+    callback({});
+  });
+}
+
+ipcMain.handle('clock:get-last-server-time', async () => lastServerTimeMs);
 
 // The built directory structure
 //
@@ -274,8 +335,16 @@ function createWindow() {
     win?.show()
   })
 
-  // Block all external redirects and shell opening handlers
-  win.webContents.setWindowOpenHandler(() => {
+  // Open only the legal pages in the system browser. Keep other popups blocked.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (
+      url === 'https://confishare.io/privacy-policy' ||
+      url === 'https://confishare.io/terms-of-service'
+    ) {
+      void shell.openExternal(url).catch((error) => {
+        console.error('Failed to open legal page:', error)
+      })
+    }
     return { action: 'deny' }
   })
 
@@ -322,6 +391,7 @@ app.whenReady().then(() => {
     event.preventDefault()
   })
   ensureConversionDirReady(); // Prepare secure temp dir
+  trackServerTime()
   createWindow()
 })
 

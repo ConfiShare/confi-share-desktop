@@ -4,7 +4,7 @@ export function getStatusLabel(status: DocumentStatus): string {
   switch (status) {
     case 'active': return 'Active';
     case 'offline': return 'Offline';
-    case 'code_expired': return 'Code Expired';
+    case 'code_expired': return 'Verify Again';
     case 'revoked': return 'Revoked';
     default: return status;
   }

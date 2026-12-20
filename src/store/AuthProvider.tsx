@@ -3,6 +3,7 @@ import { AuthContext, type AuthContextValue, type AuthNotice, type AuthScreen } 
 import type { AuthSessionData, AuthUser } from '../services/authService';
 import { sessionStore } from '../services/sessionStore';
 import { authSession } from '../services/authSession';
+import { accountRefFor, offlineStore } from '../services/offlineAccess';
 
 /**
  * Authentication state.
@@ -68,6 +69,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // Sign-out clears this account's offline tokens, expiry dates and saved
+    // pass keys (AppProvider drops the decrypted copies when `user` changes).
+    // A 401 / expired session does NOT clear them, so offline access survives
+    // until the user signs in again.
+    const current = userRef.current;
+    if (current?.email) {
+      await offlineStore
+        .clearAccount(accountRefFor(current))
+        .catch((err) => console.error('Failed to clear offline access on sign-out:', err));
+    }
     // The API has no logout endpoint; the access token simply expires.
     endSession({ kind: 'info', message: 'You have been signed out.' });
   }, [endSession]);

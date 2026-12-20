@@ -549,7 +549,7 @@ export function DocumentViewer({ doc }: DocumentViewerProps) {
                   ? 'bg-emerald-50 text-[#059669]'
                   : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100'
               }`}
-              title="Show tracking and activity history"
+              title="Show tracking details"
             >
               <History className="w-3.5 h-3.5" />
               Activity

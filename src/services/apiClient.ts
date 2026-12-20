@@ -43,14 +43,27 @@ interface RequestOptions {
   /** optional = send the token if signed in; required = fail without one. */
   auth?: AuthMode;
   query?: Record<string, string | number | undefined>;
+  /** Abort and report a network error (status 0) after this long. */
+  timeoutMs?: number;
+  /** Background calls set false: a 401 must not sign the user out on its own. */
+  signOutOn401?: boolean;
 }
+
+const DEFAULT_TIMEOUT_MS = 20_000;
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : undefined;
 }
 
 export async function apiRequest<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, auth = 'none', query } = options;
+  const {
+    method = 'GET',
+    body,
+    auth = 'none',
+    query,
+    timeoutMs = DEFAULT_TIMEOUT_MS,
+    signOutOn401 = true,
+  } = options;
 
   const url = new URL(API_BASE_URL + path);
   Object.entries(query ?? {}).forEach(([key, value]) => {
@@ -71,29 +84,42 @@ export async function apiRequest<T = unknown>(path: string, options: RequestOpti
     }
   }
 
+  // A request that hangs counts as "unreachable" (status 0), like a failed one.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
   let response: Response;
+  let json: Record<string, unknown>;
   try {
     response = await fetch(url.toString(), {
       method,
       headers,
       body: body !== undefined ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
     });
+    json = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   } catch {
     throw new ApiError(0, NETWORK_ERROR_MESSAGE);
+  } finally {
+    clearTimeout(timer);
   }
-
-  const json = (await response.json().catch(() => ({}))) as Record<string, unknown>;
 
   if (!response.ok) {
     const data = asRecord(json.data);
+    // Most errors carry `message`; a few (e.g. DOCUMENT_REVOKED) are
+    // `{ error: "<text>", code: "<CODE>" }` with the code at the top level.
     const message =
       typeof json.message === 'string' && json.message.trim()
         ? json.message
-        : `Request failed (${response.status})`;
-    if (response.status === 401 && sentToken) authSession.notifyUnauthorized();
+        : typeof json.error === 'string' && typeof json.code === 'string' && json.error.trim()
+          ? json.error
+          : `Request failed (${response.status})`;
+    const code =
+      typeof data?.code === 'string' ? data.code : typeof json.code === 'string' ? json.code : undefined;
+    if (response.status === 401 && sentToken && signOutOn401) authSession.notifyUnauthorized();
     throw new ApiError(response.status, message, {
       error: typeof json.error === 'string' ? json.error : undefined,
-      code: typeof data?.code === 'string' ? data.code : undefined,
+      code,
       field: typeof json.field === 'string' ? json.field : undefined,
       data,
     });

@@ -12,7 +12,9 @@ export function ImportChooseModal() {
   }
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files ? Array.from(e.target.files) : [];
+    const files = (e.target.files ? Array.from(e.target.files) : []).filter((file) =>
+      /.(cdc|zip)$/i.test(file.name)
+    );
     if (files.length > 0) {
       openModal({ type: "import_confirm", pendingFiles: files });
     }
@@ -43,7 +45,7 @@ export function ImportChooseModal() {
           ref={fileInputRef}
           type="file"
           className="hidden"
-          accept=".cdc,.zip,.pdf,.doc,.docx,.rtf,.odt,.txt,.xls,.xlsx,.csv,.ods,.ppt,.pptx,.odp,.png,.jpg,.jpeg,.gif,.bmp,.webp,.svg,.tif,.tiff,.ico,.avif"
+          accept=".cdc,.zip"
           multiple
           onChange={handleFileChange}
         />
