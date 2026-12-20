@@ -9,13 +9,25 @@ on:
       release_tag:
         description: 'Existing release tag to attach builds to (used only for manual runs)'
         required: true
-        default: 'v1.0.0'
+        default: 'v1.0.2'
+      build_target:
+        description: 'Platforms to build for a manual run'
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - windows-linux
+          - windows
+          - linux
+          - macos
 
 permissions:
   contents: write
 
 jobs:
   build-windows:
+    if: ${{ github.event_name == 'push' || inputs.build_target == 'all' || inputs.build_target == 'windows-linux' || inputs.build_target == 'windows' }}
     runs-on: windows-latest
 
     steps:
@@ -51,6 +63,7 @@ jobs:
           prerelease: false
 
   build-macos:
+    if: ${{ github.event_name == 'push' || inputs.build_target == 'all' || inputs.build_target == 'macos' }}
     runs-on: macos-latest
 
     steps:
@@ -247,11 +260,12 @@ jobs:
             echo '<!-- rebuild-provenance -->'
             echo '### Rebuilt installers'
             echo
-            echo "macOS (x64, arm64, universal), Windows, and Linux installers attached to this release were rebuilt from commit [\`${SHA:0:7}\`](https://github.com/${GITHUB_REPOSITORY}/commit/${SHA}) on $(date -u +'%Y-%m-%d %H:%M UTC'). The \`$TAG\` tag was not moved and still identifies its original commit."
+            echo "macOS (x64, arm64, universal) installers attached to this release were rebuilt from commit [\`${SHA:0:7}\`](https://github.com/${GITHUB_REPOSITORY}/commit/${SHA}) on $(date -u +'%Y-%m-%d %H:%M UTC'). The \`$TAG\` tag was not moved and still identifies its original commit."
           } > /tmp/release-body.md
           gh release edit "$TAG" --notes-file /tmp/release-body.md
 
   build-linux:
+    if: ${{ github.event_name == 'push' || inputs.build_target == 'all' || inputs.build_target == 'windows-linux' || inputs.build_target == 'linux' }}
     runs-on: ubuntu-latest
 
     steps:
