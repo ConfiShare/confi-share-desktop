@@ -74,7 +74,13 @@ Prepare:
 ## 4. File import
 
 - Use the import picker and select an ordinary PDF or Office file.
-  - Expected: the app explains that only `.cdc` and `.zip` files can be imported.
+  - Expected: the picker is limited to `.cdc` and `.zip`; the ordinary file is not imported.
+- In Finder, double-click a `.cdc` file with ConfiShare closed, then repeat with it already open.
+  - Expected: ConfiShare opens or comes forward and shows the usual import confirmation; no second app instance remains.
+- Sign out, double-click a `.cdc` file, then sign in again.
+  - Expected: the import confirmation appears after sign-in, with no protected content shown while signed out.
+- Use Finder's Open With menu to send a `.zip` of `.cdc` files to ConfiShare.
+  - Expected: the usual import confirmation appears and the archive's `.cdc` files can be imported.
 - Import a `.cdc` document.
   - Expected: import succeeds; document appears in the list.
 - Import a `.zip` containing a `.cdc` document.

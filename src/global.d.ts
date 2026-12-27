@@ -19,6 +19,12 @@ declare global {
       deleteLocalFile: (localPath: string) => Promise<boolean>;
       convertToPdf: (docId: string, base64Data: string, originalName: string, originalMime: string) => Promise<Uint8Array>;
     };
+    /** Files opened from outside the app. Missing when running in a plain browser. */
+    fileOpen?: {
+      takePending: () => Promise<{ files: { name: string; data: ArrayBuffer }[]; skipped: string[] }>;
+      /** Returns a function that stops listening. */
+      onAvailable: (callback: () => void) => () => void;
+    };
     ipcRenderer: {
       invoke: (channel: string, ...args: unknown[]) => Promise<unknown>;
       send: (channel: string, ...args: unknown[]) => void;

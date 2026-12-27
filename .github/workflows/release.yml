@@ -45,6 +45,9 @@ jobs:
           npm ci --omit=optional
           npm install --no-save --omit=optional @rollup/rollup-win32-x64-msvc@4.57.1 lightningcss-win32-x64-msvc@1.30.2 @tailwindcss/oxide-win32-x64-msvc@4.1.18
 
+      - name: Check external file opening rules
+        run: npm run test:open-files
+
       - name: Build Windows installer
         run: npm run build:win
 
@@ -112,6 +115,9 @@ jobs:
           npm ci
           npm install --no-save @rollup/rollup-darwin-arm64@4.57.1 lightningcss-darwin-arm64@1.30.2 @tailwindcss/oxide-darwin-arm64@4.1.18
 
+      - name: Check external file opening rules
+        run: npm run test:open-files
+
       - name: Compile macOS app
         run: |
           npx --no-install tsc
@@ -163,6 +169,9 @@ jobs:
           for APP in release/*/mac*/ConfiShare.app; do
             [ -d "$APP" ] || continue
             FOUND_APP=$((FOUND_APP + 1))
+            CDC_EXT=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:CFBundleTypeExtensions:0' "$APP/Contents/Info.plist")
+            CDC_ROLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:CFBundleTypeRole' "$APP/Contents/Info.plist")
+            [ "$CDC_EXT" = "cdc" ] && [ "$CDC_ROLE" = "Viewer" ] || { echo "::error::$APP does not register .cdc as a viewer"; exit 1; }
             ARCHS=$(lipo -archs "$APP/Contents/MacOS/ConfiShare")
             echo "::group::$APP architectures ($ARCHS)"
             case "$APP" in
@@ -282,6 +291,9 @@ jobs:
         run: |
           npm ci --omit=optional
           npm install --no-save --omit=optional @rollup/rollup-linux-x64-gnu@4.57.1 lightningcss-linux-x64-gnu@1.30.2 @tailwindcss/oxide-linux-x64-gnu@4.1.18
+
+      - name: Check external file opening rules
+        run: npm run test:open-files
 
       - name: Build Linux AppImage
         run: npm run build:linux

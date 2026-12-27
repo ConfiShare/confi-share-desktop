@@ -230,6 +230,13 @@ if [ "$BUNDLE_ID" = "io.confishare.mac" ]; then
 else
   fail "unexpected bundle identifier: ${BUNDLE_ID:-missing}"
 fi
+DOCUMENT_EXTENSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:CFBundleTypeExtensions:0' "$APP/Contents/Info.plist" 2>/dev/null || true)"
+DOCUMENT_ROLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDocumentTypes:0:CFBundleTypeRole' "$APP/Contents/Info.plist" 2>/dev/null || true)"
+if [ "$DOCUMENT_EXTENSION" = "cdc" ] && [ "$DOCUMENT_ROLE" = "Viewer" ]; then
+  pass "app registers .cdc documents as a viewer"
+else
+  fail "app does not register .cdc as a viewer (extension: ${DOCUMENT_EXTENSION:-missing}, role: ${DOCUMENT_ROLE:-missing})"
+fi
 if [ -n "$SIGNING_TEAM" ] && [ "$ELECTRON_TEAM_ID" = "$SIGNING_TEAM" ]; then
   pass "ElectronTeamID matches signing team"
 else

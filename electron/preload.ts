@@ -65,6 +65,16 @@ contextBridge.exposeInMainWorld('drmApi', {
   convertToPdf: (docId: string, base64Data: string, originalName: string, originalMime: string) => ipcRenderer.invoke('drm:convert-office-to-pdf', docId, base64Data, originalName, originalMime),
 })
 
+// Files opened from outside the app (.cdc double-click, Open with).
+contextBridge.exposeInMainWorld('fileOpen', {
+  takePending: () => ipcRenderer.invoke('files:take-pending'),
+  onAvailable: (callback: () => void) => {
+    const listener = () => callback()
+    ipcRenderer.on('files:available', listener)
+    return () => { ipcRenderer.off('files:available', listener) }
+  },
+})
+
 // Allow renderer to request content protection toggling
 contextBridge.exposeInMainWorld('windowControls', {
   setContentProtection: (enable: boolean) => ipcRenderer.invoke('window:set-content-protection', enable),

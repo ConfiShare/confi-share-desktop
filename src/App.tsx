@@ -11,10 +11,12 @@ import { AuthProvider } from './store/AuthProvider';
 import { useAuth } from './store/authContext';
 import { featureFlags } from './config/featureFlags';
 import { Loader2 } from 'lucide-react';
+import { useOpenedFiles } from './hooks/useOpenedFiles';
 
 
 function AppShell() {
   const { documents, activeView, activeDocumentId, navigateTo, getDocumentById } = useApp();
+  useOpenedFiles();
   const hasDocuments = documents.length > 0;
 
   function renderMain() {

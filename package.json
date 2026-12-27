@@ -15,6 +15,7 @@
     "mas:preflight": "node scripts/mas-preflight.mjs",
     "validate:mas": "bash scripts/validate-mas-build.sh",
     "test:offline": "node --test tests/offlineAccess.test.mjs",
+    "test:open-files": "node --test tests/openFiles.test.mjs",
     "build:linux": "tsc && vite build && electron-builder --linux AppImage --publish never",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview"

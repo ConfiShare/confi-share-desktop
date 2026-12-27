@@ -1,12 +1,12 @@
-import * as J from "electron";
-import { app as C } from "electron";
-import { fileURLToPath as Z } from "node:url";
+import * as ee from "electron";
+import { app as F } from "electron";
+import { fileURLToPath as te } from "node:url";
 import a from "node:path";
 import c from "node:fs";
-import F from "node:crypto";
-import { execFile as Q } from "node:child_process";
+import L from "node:crypto";
+import { execFile as re } from "node:child_process";
 import "child_process";
-function Y(t, e) {
+function ne(t, e) {
   try {
     const r = typeof t == "string" ? JSON.parse(t) : t;
     if (typeof r != "object" || r === null)
@@ -14,23 +14,23 @@ function Y(t, e) {
     const n = r, o = typeof n.iv == "string" ? n.iv : n.wrappedIv, i = typeof n.tag == "string" ? n.tag : n.authTag, f = typeof n.wrapped == "string" ? n.wrapped : typeof n.ciphertext == "string" ? n.ciphertext : n.encryptedKey;
     if (typeof o != "string" || typeof i != "string" || typeof f != "string")
       throw new Error("Invalid wrappedKey fields");
-    const s = Buffer.from(o, "base64"), u = Buffer.from(i, "base64"), d = Buffer.from(f, "base64"), l = F.createDecipheriv("aes-256-gcm", e, s);
-    return l.setAuthTag(u), Buffer.concat([l.update(d), l.final()]);
+    const s = Buffer.from(o, "base64"), m = Buffer.from(i, "base64"), u = Buffer.from(f, "base64"), d = L.createDecipheriv("aes-256-gcm", e, s);
+    return d.setAuthTag(m), Buffer.concat([d.update(u), d.final()]);
   } catch (r) {
     const n = r instanceof Error ? r.message : "Unknown unwrap error";
     throw console.error("unwrapKeyWithPass failed:", n), r;
   }
 }
-function $(t, e, r, n) {
+function U(t, e, r, n) {
   try {
-    const o = F.createDecipheriv("aes-256-gcm", e, r);
+    const o = L.createDecipheriv("aes-256-gcm", e, r);
     return o.setAuthTag(n), Buffer.concat([o.update(t), o.final()]);
   } catch (o) {
     const i = o instanceof Error ? o.message : "Unknown decrypt error";
     throw console.error("aesGcmDecrypt failed:", i), o;
   }
 }
-async function M(t, e) {
+async function oe(t, e) {
   if (typeof t != "object" || t === null)
     throw new Error("Invalid container format");
   const r = t, n = r.meta;
@@ -41,30 +41,30 @@ async function M(t, e) {
     throw new Error("Invalid container payload");
   if (typeof o.iv != "string" || typeof o.tag != "string")
     throw new Error("Invalid container crypto metadata");
-  const f = F.createHash("sha256").update(e).digest("hex"), s = typeof o.salt == "string" ? o.salt : String(o.salt ?? ""), u = Buffer.from(s, "base64"), d = Buffer.from(s, "base64url"), l = [
+  const f = L.createHash("sha256").update(e).digest("hex"), s = typeof o.salt == "string" ? o.salt : String(o.salt ?? ""), m = Buffer.from(s, "base64"), u = Buffer.from(s, "base64url"), d = [
     { name: "Raw PassKey + String Salt", p: e, s },
-    { name: "Raw PassKey + Base64 Salt", p: e, s: u },
-    { name: "Raw PassKey + Base64url Salt", p: e, s: d },
+    { name: "Raw PassKey + Base64 Salt", p: e, s: m },
+    { name: "Raw PassKey + Base64url Salt", p: e, s: u },
     { name: "Hashed PassKey + String Salt", p: f, s },
-    { name: "Hashed PassKey + Base64 Salt", p: f, s: u },
-    { name: "Hashed PassKey + Base64url Salt", p: f, s: d }
+    { name: "Hashed PassKey + Base64 Salt", p: f, s: m },
+    { name: "Hashed PassKey + Base64url Salt", p: f, s: u }
   ];
   let h = null;
-  for (const x of l)
+  for (const x of d)
     try {
-      const g = F.pbkdf2Sync(x.p, x.s, 1e5, 32, "sha256"), E = Y(o.wrappedKey, g), H = Buffer.from(o.iv, "base64"), X = Buffer.from(o.tag, "base64"), q = Buffer.from(i, "base64"), G = $(q, E, H, X);
+      const S = L.pbkdf2Sync(x.p, x.s, 1e5, 32, "sha256"), O = ne(o.wrappedKey, S), Z = Buffer.from(o.iv, "base64"), Q = Buffer.from(o.tag, "base64"), Y = Buffer.from(i, "base64"), M = U(Y, O, Z, Q);
       return console.log(`Successfully decrypted using ${x.name}`), {
-        decryptedPayload: G.toString("utf8"),
-        contentKey: E.toString("base64")
+        decryptedPayload: M.toString("utf8"),
+        contentKey: O.toString("base64")
       };
-    } catch (g) {
-      const E = g instanceof Error ? g.message : "Unknown variation error";
-      console.error(`${x.name} failed:`, E), h = g;
+    } catch (S) {
+      const O = S instanceof Error ? S.message : "Unknown variation error";
+      console.error(`${x.name} failed:`, O), h = S;
     }
-  const L = h instanceof Error ? h.message : "Unknown decryption error";
-  throw new Error(`Decryption failed: All variations failed. Last error: ${L}`);
+  const D = h instanceof Error ? h.message : "Unknown decryption error";
+  throw new Error(`Decryption failed: All variations failed. Last error: ${D}`);
 }
-async function ee(t, e) {
+async function se(t, e) {
   if (typeof t != "object" || t === null)
     throw new Error("Invalid container format");
   const r = t, n = r.meta;
@@ -75,24 +75,24 @@ async function ee(t, e) {
     throw new Error("Invalid container payload");
   if (typeof o.iv != "string" || typeof o.tag != "string")
     throw new Error("Invalid container crypto metadata");
-  const f = Buffer.from(e, "base64"), s = Buffer.from(o.iv, "base64"), u = Buffer.from(o.tag, "base64"), d = Buffer.from(i, "base64");
-  return $(d, f, s, u).toString("utf8");
+  const f = Buffer.from(e, "base64"), s = Buffer.from(o.iv, "base64"), m = Buffer.from(o.tag, "base64"), u = Buffer.from(i, "base64");
+  return U(u, f, s, m).toString("utf8");
 }
-function N() {
+function V() {
   return process.mas === !0;
 }
-const te = "MAS_OFFICE_CONVERSION_UNAVAILABLE", re = "Office-to-PDF conversion is unavailable in the Mac App Store build. This build previews DOCX, XLSX, PPTX, ODT, ODS, ODP, CSV, TSV, TXT, RTF, PDF, and image files in-app. Legacy .doc and .ppt files are not supported in the App Store build; .xls uses the built-in preview.";
-function K() {
-  return new Error(`${te}: ${re}`);
+const ie = "MAS_OFFICE_CONVERSION_UNAVAILABLE", ce = "Office-to-PDF conversion is unavailable in the Mac App Store build. This build previews DOCX, XLSX, PPTX, ODT, ODS, ODP, CSV, TSV, TXT, RTF, PDF, and image files in-app. Legacy .doc and .ppt files are not supported in the App Store build; .xls uses the built-in preview.";
+function z() {
+  return new Error(`${ie}: ${ce}`);
 }
-const O = a.join(C.getPath("userData"), "temp_conversions");
-let R = Promise.resolve(), S = null;
-function ne() {
-  if (N())
-    throw K();
-  if (S) return S;
+const _ = a.join(F.getPath("userData"), "temp_conversions");
+let K = Promise.resolve(), b = null;
+function ae() {
+  if (V())
+    throw z();
+  if (b) return b;
   const t = process.platform, e = [], r = t === "win32" ? "soffice.exe" : "soffice", n = a.join("libreoffice", "program", r), o = process.env.APP_ROOT ? a.resolve(process.env.APP_ROOT) : process.cwd();
-  if (e.push(a.join(C.getAppPath(), "resources", n)), e.push(a.join(a.dirname(C.getAppPath()), "resources", n)), e.push(a.join(o, "resources", n)), e.push(a.join(process.resourcesPath, n)), e.push(a.join(process.cwd(), "resources", n)), e.push(a.join(process.cwd(), "..", "resources", n)), t === "win32") {
+  if (e.push(a.join(F.getAppPath(), "resources", n)), e.push(a.join(a.dirname(F.getAppPath()), "resources", n)), e.push(a.join(o, "resources", n)), e.push(a.join(process.resourcesPath, n)), e.push(a.join(process.cwd(), "resources", n)), e.push(a.join(process.cwd(), "..", "resources", n)), t === "win32") {
     const i = process.env.PROGRAMFILES || "C:\\Program Files", f = process.env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)";
     e.push(
       a.join(i, "LibreOffice", "program", r),
@@ -106,10 +106,10 @@ function ne() {
   );
   for (const i of e)
     if (c.existsSync(i))
-      return S = i, console.log(`[LibreOffice] Detected soffice executable at: ${i}`), i;
-  return S = r, console.log("[LibreOffice] soffice executable not found in standard paths; falling back to global PATH lookup."), S;
+      return b = i, console.log(`[LibreOffice] Detected soffice executable at: ${i}`), i;
+  return b = r, console.log("[LibreOffice] soffice executable not found in standard paths; falling back to global PATH lookup."), b;
 }
-function oe(t, e, r) {
+function fe(t, e, r) {
   const n = (f) => {
     if (!f) return null;
     const s = a.extname(f).toLowerCase();
@@ -139,10 +139,10 @@ function oe(t, e, r) {
         if (e.includes("vnd.oasis.opendocument.spreadsheet")) return { ext: ".ods", mime: e };
         if (e.includes("vnd.oasis.opendocument.presentation")) return { ext: ".odp", mime: e };
       }
-      const d = n(r);
-      if (d) return d;
-      const l = t.toString("utf8");
-      return l.includes("word/") ? { ext: ".docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" } : l.includes("xl/") ? { ext: ".xlsx", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } : l.includes("ppt/") ? { ext: ".pptx", mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation" } : l.includes("vnd.oasis.opendocument.text") ? { ext: ".odt", mime: "application/vnd.oasis.opendocument.text" } : l.includes("vnd.oasis.opendocument.spreadsheet") ? { ext: ".ods", mime: "application/vnd.oasis.opendocument.spreadsheet" } : l.includes("vnd.oasis.opendocument.presentation") ? { ext: ".odp", mime: "application/vnd.oasis.opendocument.presentation" } : { ext: ".docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+      const u = n(r);
+      if (u) return u;
+      const d = t.toString("utf8");
+      return d.includes("word/") ? { ext: ".docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" } : d.includes("xl/") ? { ext: ".xlsx", mime: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" } : d.includes("ppt/") ? { ext: ".pptx", mime: "application/vnd.openxmlformats-officedocument.presentationml.presentation" } : d.includes("vnd.oasis.opendocument.text") ? { ext: ".odt", mime: "application/vnd.oasis.opendocument.text" } : d.includes("vnd.oasis.opendocument.spreadsheet") ? { ext: ".ods", mime: "application/vnd.oasis.opendocument.spreadsheet" } : d.includes("vnd.oasis.opendocument.presentation") ? { ext: ".odp", mime: "application/vnd.oasis.opendocument.presentation" } : { ext: ".docx", mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
     }
     if (t.toString("hex", 0, 8).toUpperCase() === "D0CF11E0A1B11AE1") {
       if (e) {
@@ -150,8 +150,8 @@ function oe(t, e, r) {
         if (e.includes("excel") || e.includes("sheet")) return { ext: ".xls", mime: e };
         if (e.includes("powerpoint") || e.includes("presentation")) return { ext: ".ppt", mime: e };
       }
-      const d = n(r);
-      return d && [".doc", ".xls", ".ppt"].includes(d.ext) ? d : { ext: ".doc", mime: "application/msword" };
+      const u = n(r);
+      return u && [".doc", ".xls", ".ppt"].includes(u.ext) ? u : { ext: ".doc", mime: "application/msword" };
     }
   }
   if (t.toString("utf8", 0, 256).trim().toLowerCase().startsWith("<svg"))
@@ -175,74 +175,74 @@ function oe(t, e, r) {
   const i = n(r);
   return i || { ext: ".txt", mime: "text/plain" };
 }
-function se() {
+function le() {
   try {
-    c.existsSync(O) && c.rmSync(O, { recursive: !0, force: !0 }), c.mkdirSync(O, { recursive: !0 });
+    c.existsSync(_) && c.rmSync(_, { recursive: !0, force: !0 }), c.mkdirSync(_, { recursive: !0 });
   } catch (t) {
     console.error("[LibreOffice] Failed to initialise conversions temp directory:", t);
   }
 }
-function ie(t, e, r = 3e4) {
+function de(t, e, r = 3e4) {
   return new Promise((n, o) => {
-    const i = Q(t, e, (s, u, d) => {
+    const i = re(t, e, (s, m, u) => {
       if (f && clearTimeout(f), s)
-        return console.error("[LibreOffice] soffice execution error:", s), console.error("[LibreOffice] stderr:", d), console.log("[LibreOffice] stdout:", u), o(new Error(`LibreOffice conversion failed: ${s.message}`));
+        return console.error("[LibreOffice] soffice execution error:", s), console.error("[LibreOffice] stderr:", u), console.log("[LibreOffice] stdout:", m), o(new Error(`LibreOffice conversion failed: ${s.message}`));
       n();
     }), f = setTimeout(() => {
       console.warn(`[LibreOffice] Conversion timed out after ${r / 1e3}s. Killing soffice...`), i.kill("SIGKILL"), o(new Error("LibreOffice conversion timed out. Please try again."));
     }, r);
   });
 }
-function ce(t, e, r, n) {
-  const o = R.then(async () => {
-    const i = oe(e, r, n);
+function ue(t, e, r, n) {
+  const o = K.then(async () => {
+    const i = fe(e, r, n);
     if (console.log(`[LibreOffice] Detected format for docId ${t}: ${i.ext} (${i.mime})`), i.ext === ".pdf")
       return e;
-    if (N())
-      throw K();
-    const f = Math.random().toString(36).substring(2, 10), s = a.join(O, `${t}_${f}`), u = a.join(s, `input${i.ext}`), d = a.join(s, "input.pdf");
+    if (V())
+      throw z();
+    const f = Math.random().toString(36).substring(2, 10), s = a.join(_, `${t}_${f}`), m = a.join(s, `input${i.ext}`), u = a.join(s, "input.pdf");
     try {
-      c.mkdirSync(s, { recursive: !0 }), c.writeFileSync(u, e);
-      const l = ne(), h = a.join(s, "profile"), L = [
+      c.mkdirSync(s, { recursive: !0 }), c.writeFileSync(m, e);
+      const d = ae(), h = a.join(s, "profile"), D = [
         "--headless",
         `-env:UserInstallation=file:///${h.replace(/\\/g, "/")}`,
         "--convert-to",
         "pdf",
-        u,
+        m,
         "--outdir",
         s
       ];
-      if (console.log(`[LibreOffice] Starting conversion for docId ${t} using userProfileDir: ${h}`), await ie(l, L), !c.existsSync(d))
+      if (console.log(`[LibreOffice] Starting conversion for docId ${t} using userProfileDir: ${h}`), await de(d, D), !c.existsSync(u))
         throw new Error("LibreOffice finished converting but no PDF output was found.");
-      const x = c.readFileSync(d);
+      const x = c.readFileSync(u);
       return console.log(`[LibreOffice] Successfully converted docId ${t} to PDF, size: ${x.length} bytes.`), x;
     } finally {
       try {
+        if (c.existsSync(m)) {
+          const d = c.statSync(m).size, h = Buffer.alloc(d);
+          c.writeFileSync(m, h);
+        }
         if (c.existsSync(u)) {
-          const l = c.statSync(u).size, h = Buffer.alloc(l);
+          const d = c.statSync(u).size, h = Buffer.alloc(d);
           c.writeFileSync(u, h);
         }
-        if (c.existsSync(d)) {
-          const l = c.statSync(d).size, h = Buffer.alloc(l);
-          c.writeFileSync(d, h);
-        }
-      } catch (l) {
-        console.warn("[LibreOffice] Failed to safely overwrite temporary files during shredding:", l);
+      } catch (d) {
+        console.warn("[LibreOffice] Failed to safely overwrite temporary files during shredding:", d);
       }
       try {
         c.existsSync(s) && (c.rmSync(s, { recursive: !0, force: !0 }), console.log(`[LibreOffice] Safely destroyed temporary session directory: ${s}`));
-      } catch (l) {
-        console.error(`[LibreOffice] Error deleting temporary session directory ${s}:`, l);
+      } catch (d) {
+        console.error(`[LibreOffice] Error deleting temporary session directory ${s}:`, d);
       }
     }
   });
-  return R = o.catch((i) => {
+  return K = o.catch((i) => {
     console.error("[LibreOffice] Conversion queue item failed:", i);
   }), o;
 }
-a.join(C.getPath("temp"), "confi-share");
-const T = /* @__PURE__ */ new Set();
-function ae(t) {
+a.join(F.getPath("temp"), "confi-share");
+const j = /* @__PURE__ */ new Set();
+function pe(t) {
   try {
     if (c.existsSync(t)) {
       const e = c.readdirSync(t);
@@ -261,34 +261,68 @@ function ae(t) {
   } catch (e) {
     console.error(`[documentProcessor] Error during session cleanup for ${t}:`, e);
   }
-  T.delete(t);
+  j.delete(t);
 }
-function fe() {
-  console.log(`[documentProcessor] Performing final secure cleanup of ${T.size} active sessions...`);
-  for (const t of T)
-    ae(t);
+function me() {
+  console.log(`[documentProcessor] Performing final secure cleanup of ${j.size} active sessions...`);
+  for (const t of j)
+    pe(t);
 }
-const { app: y, BrowserWindow: I, ipcMain: m, safeStorage: v, session: V, shell: le } = J, k = a.dirname(Z(import.meta.url)), D = a.join(y.getPath("userData"), "secure_metadata.json"), B = a.join(y.getPath("userData"), "documents.json"), j = a.join(y.getPath("userData"), "stored_docs");
-c.existsSync(j) || c.mkdirSync(j, { recursive: !0 });
+const ye = [".cdc", ".zip"], he = 100 * 1024 * 1024, ve = 50, g = [];
+function xe(t) {
+  return typeof t != "string" || !t || t.startsWith("-") ? !1 : ye.includes(a.extname(t).toLowerCase());
+}
+function R(t) {
+  let e = 0;
+  for (const r of t) {
+    if (!xe(r)) continue;
+    const n = a.resolve(r);
+    g.includes(n) || g.length >= ve || (g.push(n), e++);
+  }
+  return e;
+}
+function ge() {
+  return g.length > 0;
+}
+function we() {
+  const t = g.splice(0, g.length), e = [], r = [];
+  for (const n of t) {
+    const o = a.basename(n);
+    try {
+      const i = c.statSync(n);
+      if (!i.isFile() || i.size > he) {
+        r.push(o);
+        continue;
+      }
+      const f = c.readFileSync(n);
+      e.push({ name: o, data: f.buffer.slice(f.byteOffset, f.byteOffset + f.byteLength) });
+    } catch {
+      r.push(o);
+    }
+  }
+  return { files: e, skipped: r };
+}
+const { app: p, BrowserWindow: $, ipcMain: y, safeStorage: v, session: W, shell: Se } = ee, H = a.dirname(te(import.meta.url)), I = a.join(p.getPath("userData"), "secure_metadata.json"), B = a.join(p.getPath("userData"), "documents.json"), A = a.join(p.getPath("userData"), "stored_docs");
+c.existsSync(A) || c.mkdirSync(A, { recursive: !0 });
 function w() {
-  if (!c.existsSync(D)) return {};
+  if (!c.existsSync(I)) return {};
   try {
-    return JSON.parse(c.readFileSync(D, "utf-8"));
+    return JSON.parse(c.readFileSync(I, "utf-8"));
   } catch {
     return {};
   }
 }
-function A(t) {
-  c.writeFileSync(D, JSON.stringify(t, null, 2));
+function T(t) {
+  c.writeFileSync(I, JSON.stringify(t, null, 2));
 }
-m.handle("docs:save-list", async (t, e) => {
+y.handle("docs:save-list", async (t, e) => {
   try {
     return c.writeFileSync(B, JSON.stringify(e, null, 2)), !0;
   } catch (r) {
     return console.error("Failed to save document list:", r), !1;
   }
 });
-m.handle("docs:load-list", async () => {
+y.handle("docs:load-list", async () => {
   try {
     if (!c.existsSync(B)) return [];
     const t = c.readFileSync(B, "utf-8");
@@ -297,24 +331,24 @@ m.handle("docs:load-list", async () => {
     return console.error("Failed to load document list:", t), [];
   }
 });
-m.handle("docs:save-file-locally", async (t, e, r, n) => {
+y.handle("docs:save-file-locally", async (t, e, r, n) => {
   try {
-    const o = a.extname(r), i = a.join(j, `${e}${o}`);
+    const o = a.extname(r), i = a.join(A, `${e}${o}`);
     return c.writeFileSync(i, Buffer.from(n)), i;
   } catch (o) {
     throw console.error("Failed to save file locally:", o), o;
   }
 });
-m.handle("docs:delete-local-file", async (t, e) => {
+y.handle("docs:delete-local-file", async (t, e) => {
   try {
     if (typeof e != "string" || !e) return !1;
-    const r = a.resolve(e), n = a.resolve(j) + a.sep;
+    const r = a.resolve(e), n = a.resolve(A) + a.sep;
     return r.startsWith(n) ? (c.existsSync(r) && c.unlinkSync(r), !0) : !1;
   } catch (r) {
     return console.error("Failed to delete local file:", r), !1;
   }
 });
-m.handle("docs:read-local-file", async (t, e) => {
+y.handle("docs:read-local-file", async (t, e) => {
   try {
     if (!c.existsSync(e)) throw new Error("File not found");
     return c.readFileSync(e);
@@ -322,35 +356,35 @@ m.handle("docs:read-local-file", async (t, e) => {
     throw console.error("Failed to read local file:", r), r;
   }
 });
-m.handle("drm:decrypt-cdc", async (t, e, r) => {
+y.handle("drm:decrypt-cdc", async (t, e, r) => {
   try {
-    return await M(e, r);
+    return await oe(e, r);
   } catch (n) {
     throw console.error("Decryption failed:", n), new Error(`Decryption failed: ${n.message}`);
   }
 });
-m.handle("drm:decrypt-payload", async (t, e, r) => {
+y.handle("drm:decrypt-payload", async (t, e, r) => {
   try {
-    return await ee(e, r);
+    return await se(e, r);
   } catch (n) {
     throw console.error("Payload decryption failed:", n), new Error(`Payload decryption failed: ${n.message}`);
   }
 });
-m.handle("drm:convert-office-to-pdf", async (t, e, r, n, o) => {
+y.handle("drm:convert-office-to-pdf", async (t, e, r, n, o) => {
   try {
     const i = Buffer.from(r, "base64");
-    return await ce(e, i, o, n);
+    return await ue(e, i, o, n);
   } catch (i) {
     throw console.error("Office document conversion IPC failed:", i), new Error(`Office document conversion IPC failed: ${i.message}`);
   }
 });
-m.handle("secure:set-data", async (t, e, r, n) => {
+y.handle("secure:set-data", async (t, e, r, n) => {
   if (!v.isEncryptionAvailable())
     throw new Error("Safe storage is not available on this system");
   const o = v.encryptString(n), i = w();
-  return i[e] || (i[e] = {}), i[e][r] = o.toString("base64"), A(i), !0;
+  return i[e] || (i[e] = {}), i[e][r] = o.toString("base64"), T(i), !0;
 });
-m.handle("secure:get-data", async (t, e, r) => {
+y.handle("secure:get-data", async (t, e, r) => {
   if (!v.isEncryptionAvailable())
     throw new Error("Safe storage is not available on this system");
   const o = w()[e]?.[r];
@@ -361,22 +395,22 @@ m.handle("secure:get-data", async (t, e, r) => {
     return console.error(`Failed to decrypt ${r} for ${e}:`, i), null;
   }
 });
-m.handle("secure:remove-doc-data", async (t, e) => {
+y.handle("secure:remove-doc-data", async (t, e) => {
   const r = w();
-  return r[e] ? (delete r[e], A(r), !0) : !1;
+  return r[e] ? (delete r[e], T(r), !0) : !1;
 });
-m.handle("secure:remove-prefix", async (t, e) => {
+y.handle("secure:remove-prefix", async (t, e) => {
   if (typeof e != "string" || !e) return 0;
   const r = w(), n = Object.keys(r).filter((o) => o.startsWith(e));
   for (const o of n) delete r[o];
-  return n.length && A(r), n.length;
+  return n.length && T(r), n.length;
 });
-const de = { urls: ["https://server.confishare.io/*"] }, _ = "__confishare_clock__", U = "lastServerTime";
-let b = null;
-function pe() {
+const be = { urls: ["https://server.confishare.io/*"] }, C = "__confishare_clock__", q = "lastServerTime";
+let P = null;
+function Pe() {
   try {
     if (!v.isEncryptionAvailable()) return null;
-    const t = w()[_]?.[U];
+    const t = w()[C]?.[q];
     if (!t) return null;
     const e = Number(v.decryptString(Buffer.from(t, "base64")));
     return Number.isFinite(e) ? e : null;
@@ -384,45 +418,61 @@ function pe() {
     return null;
   }
 }
-function ue(t) {
+function Ee(t) {
   const e = Date.parse(t);
-  if (Number.isFinite(e) && !(b !== null && e <= b)) {
-    b = e;
+  if (Number.isFinite(e) && !(P !== null && e <= P)) {
+    P = e;
     try {
       if (!v.isEncryptionAvailable()) return;
       const r = w();
-      r[_] || (r[_] = {}), r[_][U] = v.encryptString(String(e)).toString("base64"), A(r);
+      r[C] || (r[C] = {}), r[C][q] = v.encryptString(String(e)).toString("base64"), T(r);
     } catch (r) {
       console.error("Failed to save server time:", r);
     }
   }
 }
-function me() {
-  b = pe(), V.defaultSession.webRequest.onHeadersReceived(de, (t, e) => {
+function Oe() {
+  P = Pe(), W.defaultSession.webRequest.onHeadersReceived(be, (t, e) => {
     const r = t.responseHeaders ?? {}, n = Object.keys(r).find((i) => i.toLowerCase() === "date"), o = n ? r[n]?.[0] : void 0;
-    o && ue(o), e({});
+    o && Ee(o), e({});
   });
 }
-m.handle("clock:get-last-server-time", async () => b);
-process.env.APP_ROOT = a.join(k, "..");
-const P = process.env.VITE_DEV_SERVER_URL, Ee = a.join(process.env.APP_ROOT, "dist-electron"), W = a.join(process.env.APP_ROOT, "dist");
-process.env.VITE_PUBLIC = P ? a.join(process.env.APP_ROOT, "public") : W;
-let p;
-const ye = a.join(process.env.VITE_PUBLIC, "app-icon.png");
-m.handle("window:set-content-protection", async (t, e) => {
+y.handle("clock:get-last-server-time", async () => P);
+const X = p.requestSingleInstanceLock();
+X || p.quit();
+R(process.argv.slice(1));
+function G() {
+  l && (l.isMinimized() && l.restore(), l.show(), l.focus());
+}
+function N() {
+  ge() && l && !l.webContents.isLoading() && l.webContents.send("files:available");
+}
+p.on("second-instance", (t, e) => {
+  R(e.slice(1)), G(), N();
+});
+p.on("open-file", (t, e) => {
+  t.preventDefault(), R([e]), p.isReady() && (l || k(), G(), N());
+});
+y.handle("files:take-pending", async () => we());
+process.env.APP_ROOT = a.join(H, "..");
+const E = process.env.VITE_DEV_SERVER_URL, Be = a.join(process.env.APP_ROOT, "dist-electron"), J = a.join(process.env.APP_ROOT, "dist");
+process.env.VITE_PUBLIC = E ? a.join(process.env.APP_ROOT, "public") : J;
+let l;
+const _e = a.join(process.env.VITE_PUBLIC, "app-icon.png");
+y.handle("window:set-content-protection", async (t, e) => {
   try {
-    const r = I.fromWebContents(t.sender);
+    const r = $.fromWebContents(t.sender);
     return r ? (r.setContentProtection(!!e), !0) : !1;
   } catch (r) {
     return console.error("Failed to set content protection:", r), !1;
   }
 });
-function he(t) {
-  const e = (t.control || t.meta) && ["Equal", "NumpadAdd", "Minus", "NumpadSubtract", "Digit0", "Numpad0"].includes(t.code), r = (t.control || t.meta) && t.code === "KeyP", n = (t.control || t.meta) && t.code === "KeyS", o = (y.isPackaged || !P) && (t.code === "F12" || (t.control || t.meta) && t.shift && t.code === "KeyI" || (t.control || t.meta) && t.alt && t.code === "KeyI");
+function Ce(t) {
+  const e = (t.control || t.meta) && ["Equal", "NumpadAdd", "Minus", "NumpadSubtract", "Digit0", "Numpad0"].includes(t.code), r = (t.control || t.meta) && t.code === "KeyP", n = (t.control || t.meta) && t.code === "KeyS", o = (p.isPackaged || !E) && (t.code === "F12" || (t.control || t.meta) && t.shift && t.code === "KeyI" || (t.control || t.meta) && t.alt && t.code === "KeyI");
   return e || r || n || o;
 }
-function z() {
-  p = new I({
+function k() {
+  l = new $({
     width: 1280,
     height: 800,
     minWidth: 900,
@@ -431,57 +481,57 @@ function z() {
     backgroundColor: "#ffffff",
     show: !1,
     // Don't show the window until it's ready to avoid white screen
-    icon: ye,
+    icon: _e,
     webPreferences: {
-      preload: a.join(k, "preload.js"),
+      preload: a.join(H, "preload.js"),
       contextIsolation: !0,
       nodeIntegration: !1,
       sandbox: !0
     }
-  }), p.setContentProtection(!1), p.webContents.setZoomFactor(1), p.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {
-  }), p.webContents.on("zoom-changed", (t) => {
-    t.preventDefault(), p?.webContents.setZoomFactor(1);
-  }), p.webContents.on("before-input-event", (t, e) => {
-    e.type === "keyDown" && he(e) && t.preventDefault();
-  }), p.webContents.on("context-menu", (t) => {
+  }), l.setContentProtection(!1), l.webContents.setZoomFactor(1), l.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {
+  }), l.webContents.on("zoom-changed", (t) => {
+    t.preventDefault(), l?.webContents.setZoomFactor(1);
+  }), l.webContents.on("before-input-event", (t, e) => {
+    e.type === "keyDown" && Ce(e) && t.preventDefault();
+  }), l.webContents.on("context-menu", (t) => {
     t.preventDefault();
-  }), p.once("ready-to-show", () => {
-    p?.show();
-  }), p.webContents.setWindowOpenHandler(({ url: t }) => ((t === "https://confishare.io/privacy-policy" || t === "https://confishare.io/terms-of-service") && le.openExternal(t).catch((e) => {
+  }), l.once("ready-to-show", () => {
+    l?.show();
+  }), l.webContents.on("did-finish-load", N), l.webContents.setWindowOpenHandler(({ url: t }) => ((t === "https://confishare.io/privacy-policy" || t === "https://confishare.io/terms-of-service") && Se.openExternal(t).catch((e) => {
     console.error("Failed to open legal page:", e);
-  }), { action: "deny" })), p.webContents.on("will-navigate", (t) => {
+  }), { action: "deny" })), l.webContents.on("will-navigate", (t) => {
     t.preventDefault();
-  }), (y.isPackaged || !P) && p.webContents.on("devtools-opened", () => {
-    p?.webContents.closeDevTools();
-  }), P ? p.loadURL(P) : p.loadFile(a.join(W, "index.html"));
+  }), (p.isPackaged || !E) && l.webContents.on("devtools-opened", () => {
+    l?.webContents.closeDevTools();
+  }), E ? l.loadURL(E) : l.loadFile(a.join(J, "index.html"));
 }
-y.on("window-all-closed", () => {
-  process.platform !== "darwin" && (y.quit(), p = null);
+p.on("window-all-closed", () => {
+  process.platform !== "darwin" && (p.quit(), l = null);
 });
-y.on("activate", () => {
-  I.getAllWindows().length === 0 && z();
+p.on("activate", () => {
+  $.getAllWindows().length === 0 && k();
 });
-y.whenReady().then(() => {
-  V.defaultSession.on("will-download", (t) => {
+p.whenReady().then(() => {
+  X && (W.defaultSession.on("will-download", (t) => {
     t.preventDefault();
-  }), se(), me(), z();
+  }), le(), Oe(), k());
 });
-y.on("will-quit", () => {
+p.on("will-quit", () => {
   try {
-    fe();
+    me();
   } catch (t) {
     console.error("Failed to securely wipe active CDC sessions:", t);
   }
   try {
-    const t = a.join(y.getPath("userData"), "temp_conversions");
+    const t = a.join(p.getPath("userData"), "temp_conversions");
     c.existsSync(t) && c.rmSync(t, { recursive: !0, force: !0 });
   } catch (t) {
     console.error("Failed to clean up temp conversions directory on quit:", t);
   }
 });
 export {
-  Ee as MAIN_DIST,
-  W as RENDERER_DIST,
-  P as VITE_DEV_SERVER_URL
+  Be as MAIN_DIST,
+  J as RENDERER_DIST,
+  E as VITE_DEV_SERVER_URL
 };
 //# sourceMappingURL=main.js.map

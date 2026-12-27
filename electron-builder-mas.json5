@@ -26,6 +26,17 @@
     "dist",
     "dist-electron"
   ],
+  // Double-clicking a protected .cdc file opens it in ConfiShare.
+  "fileAssociations": [
+    {
+      "ext": "cdc",
+      "name": "ConfiShare Protected Document",
+      "description": "ConfiShare protected document",
+      "mimeType": "application/x-confishare-cdc",
+      "role": "Viewer",
+      "rank": "Owner"
+    }
+  ],
   "mac": {
     "icon": "icon.png",
     "category": "public.app-category.productivity",

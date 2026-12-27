@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import { decryptCDCContainer, decryptPayloadWithKey } from './crypto.js'
 import { convertToPdfSecurely, ensureConversionDirReady } from './conversion.js'
 import { cleanupAllSessions } from './documentProcessor.js'
+import { hasPendingFiles, queueOpenPaths, takePendingFiles } from './openFiles.js'
 
 const { app, BrowserWindow, ipcMain, safeStorage, session, shell } = electron
 
@@ -241,6 +242,49 @@ function trackServerTime() {
 
 ipcMain.handle('clock:get-last-server-time', async () => lastServerTimeMs);
 
+// --- Files opened from outside the app (.cdc double-click, Open with) ---
+
+// One running copy: a second launch hands its files to this one and exits.
+const hasSingleInstanceLock = app.requestSingleInstanceLock()
+if (!hasSingleInstanceLock) {
+  app.quit()
+}
+
+// Windows and Linux: the first launch's own arguments.
+queueOpenPaths(process.argv.slice(1))
+
+function focusMainWindow() {
+  if (!win) return
+  if (win.isMinimized()) win.restore()
+  win.show()
+  win.focus()
+}
+
+function announcePendingFiles() {
+  if (hasPendingFiles() && win && !win.webContents.isLoading()) {
+    win.webContents.send('files:available')
+  }
+}
+
+app.on('second-instance', (_event, argv) => {
+  queueOpenPaths(argv.slice(1))
+  focusMainWindow()
+  announcePendingFiles()
+})
+
+// macOS: Finder double-click or a file dropped on the Dock icon. Can fire before ready.
+app.on('open-file', (event, filePath) => {
+  event.preventDefault()
+  queueOpenPaths([filePath])
+  if (app.isReady()) {
+    if (!win) createWindow()
+    focusMainWindow()
+    announcePendingFiles()
+  }
+})
+
+ipcMain.handle('files:take-pending', async () => takePendingFiles())
+
 // The built directory structure
 //
 // ├─┬─┬ dist
@@ -334,6 +378,9 @@ function createWindow() {
   win.once('ready-to-show', () => {
     win?.show()
   })
+  // The renderer asks for queued files itself on mount; this covers files
+  // that arrive while it is already running.
+  win.webContents.on('did-finish-load', announcePendingFiles)
 
   // Open only the legal pages in the system browser. Keep other popups blocked.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -386,6 +433,7 @@ app.on('activate', () => {
 })
 
 app.whenReady().then(() => {
+  if (!hasSingleInstanceLock) return
   // Block file downloads for restricted document viewing.
   session.defaultSession.on('will-download', (event) => {
     event.preventDefault()

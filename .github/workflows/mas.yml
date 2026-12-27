@@ -62,6 +62,9 @@ jobs:
       - name: Check offline access rules
         run: npm run test:offline
 
+      - name: Check external file opening rules
+        run: npm run test:open-files
+
       - name: Preflight MAS configuration
         env:
           CSC_LINK: ${{ secrets.MAS_CERTIFICATE_P12_BASE64 }}
