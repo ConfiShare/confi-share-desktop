@@ -1,13 +1,19 @@
-// import { Plus } from "lucide-react";
-// import { useApp } from "../store/AppContext";
+import { useApp } from "../store/AppContext";
 
+/** Empty state (no documents yet). The icon opens the import dialog. */
 export function MainContent() {
-  // const { openModal } = useApp();
+  const { openModal } = useApp();
 
   return (
     <main className="flex-1 flex flex-col items-center justify-center bg-gray-50 h-full">
       {/* Document with plus icon */}
-      <div className="mb-5 relative">
+      <button
+        type="button"
+        onClick={() => openModal({ type: "import_choose" })}
+        className="mb-5 relative rounded-2xl cursor-pointer transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-green-600"
+        aria-label="Import a document"
+        title="Import a document"
+      >
         <svg
           width="80"
           height="80"
@@ -31,20 +37,13 @@ export function MainContent() {
             strokeLinecap="round"
           />
         </svg>
-      </div>
+      </button>
 
       <h2 className="text-xl font-bold text-gray-900 mb-2">Select a Document</h2>
       <p className="text-sm text-gray-400 text-center max-w-xs mb-7 leading-relaxed">
-        Choose a document from the sidebar to view its contents.
+        Choose a document from the sidebar to view its contents, or click the
+        icon above to import one.
       </p>
-
-      {/* <button
-        onClick={() => openModal({ type: "import_choose" })}
-        className="flex items-center gap-2 px-8 py-3.5 size-14 bg-green-600 hover:bg-green-700 active:bg-green-800 text-white font-semibold text-sm rounded-xl transition-colors shadow-sm"
-      >
-        <Plus className="w-6 h-6" />
-        Import document
-      </button> */}
     </main>
   );
 }
